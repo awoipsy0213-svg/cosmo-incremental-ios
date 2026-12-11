@@ -683,3 +683,18 @@ body.compact-campaign:is(.low-power, .reduced-motion) :is(#uxGrowthAura, .matrix
     width: min(33vw, 150px);
   }
 }
+@media (orientation: portrait) and (max-width: 620px) {
+  body.compact-campaign.sheet-open[data-ui-stage="existence"] .world-matrix {
+    left: auto;
+    right: 8px;
+    width: 38%;
+    transform: none;
+  }
+}
+body.compact-campaign:not(.compact-light) :is(.notice-bar, .update-bar) {
+  background: #122136;
+  border-color: var(--deck-edge);
+}
+body.compact-campaign:not(.compact-light) :is(.notice-bar, .update-bar) :is(span, button) {
+  color: #eaf5ff;
+}
