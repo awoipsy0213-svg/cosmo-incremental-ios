@@ -410,3 +410,82 @@ body.compact-campaign #sheetBody .compact-campaign-buy [data-c-cost]{min-width:0
 body.compact-campaign #sheetBody .compact-campaign-buy [data-c-count]{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
 body.compact-campaign #sheetBody .compact-campaign-buy [data-c-cost][data-long="true"],body.compact-campaign #sheetBody .compact-campaign-buy [data-c-count][data-long="true"]{font-size:9px;letter-spacing:-.04em}
 @media(max-width:340px){body.compact-campaign #sheetBody .compact-campaign-card{grid-template-columns:minmax(0,1fr) 94px}body.compact-campaign #sheetBody [data-compact-card-kind="engraving"]{grid-template-columns:minmax(0,1fr) 108px}}
+
+/* v3.64: stage colors and orbital artwork for the default dark campaign. */
+body.compact-campaign:not(.compact-light) {
+  --stage-light: #8df5ec;
+  --stage-rgb: 94 225 213;
+  --stage-shade: #123b44;
+  --obs-base: #080f1d;
+  --obs-surface: #111e30;
+}
+body.compact-campaign:not(.compact-light)[data-ui-stage="time"] {
+  --stage-light: #e1c1ff;
+  --stage-rgb: 191 139 255;
+  --stage-shade: #382656;
+}
+body.compact-campaign:not(.compact-light)[data-ui-stage="universe"] {
+  --stage-light: #a9d6ff;
+  --stage-rgb: 108 173 255;
+  --stage-shade: #193759;
+}
+body.compact-campaign:not(.compact-light)[data-ui-stage="life"] {
+  --stage-light: #b7f6ba;
+  --stage-rgb: 111 223 148;
+  --stage-shade: #174337;
+}
+body.compact-campaign:not(.compact-light) :is(.stage-hud, .world-matrix) {
+  background: linear-gradient(145deg, rgb(var(--stage-rgb) / .12), transparent 60%), #0b1423 !important;
+}
+body.compact-campaign:not(.compact-light) .stage-hud .primary-value {
+  text-shadow: 0 0 20px rgb(var(--stage-rgb) / .42);
+  font-variant-numeric: tabular-nums;
+}
+body.compact-campaign:not(.compact-light) .matrix-meter i {
+  background: linear-gradient(90deg, var(--stage-shade), var(--stage-light));
+}
+body.compact-campaign:not(.compact-light) :is(.stage-nav, .child-tabs) button.active,
+body.compact-campaign:not(.compact-light) #bulkBuyButton,
+body.compact-campaign:not(.compact-light) #sheetBody .compact-campaign-buy:not(:disabled) {
+  background: linear-gradient(155deg, var(--stage-shade), #142238) !important;
+  border-color: var(--stage-light) !important;
+  box-shadow: inset 0 0 12px rgb(var(--stage-rgb) / .1) !important;
+}
+body.compact-campaign:not(.compact-light) #sheetBody .compact-campaign-card:has(button:not(:disabled)) {
+  background: linear-gradient(100deg, rgb(var(--stage-rgb) / .12), var(--obs-surface) 52%) !important;
+  border-color: rgb(var(--stage-rgb) / .45) !important;
+}
+body.compact-campaign:not(.compact-light) :is(button, #touchField):focus-visible {
+  outline: 2px solid var(--stage-light);
+  outline-offset: -3px;
+}
+
+body.compact-campaign:not(.compact-light)[data-ui-stage="existence"] #touchField {
+  background: radial-gradient(ellipse at 50% 54%, #103740 0, #0a1d31 35%, #060a15 76%) !important;
+}
+body.compact-campaign:not(.compact-light)[data-ui-stage="existence"] .matrix-hero-cube {
+  background:
+    radial-gradient(ellipse at 32% 24%, #eaffff 0, #79e8e7 8%, transparent 24%),
+    repeating-linear-gradient(153deg, transparent 0 7px, #72ffed21 8px 9px, transparent 11px 14px),
+    radial-gradient(circle at 36% 35%, #3e9aac 0, #205568 35%, #102237 65%, #070d20 82%) !important;
+  border-color: #95e5df;
+  box-shadow: inset 0 0 16px #67f8e17a, 0 0 28px #5ee1d58c, 0 0 80px #3dc6b15c !important;
+}
+body.compact-campaign:not(.compact-light)[data-ui-stage="existence"] .matrix-hero-orbit {
+  border-color: #8df5ec99;
+  box-shadow: 0 0 12px #5ee1d544;
+}
+body.compact-campaign:not(.compact-light)[data-ui-stage="existence"] .matrix-hero-orbit.second {
+  border-style: dashed;
+  border-color: #8df5ec66;
+}
+body.compact-campaign:not(.compact-light)[data-ui-stage="time"] .time-hex-core {
+  background:
+    repeating-conic-gradient(from 15deg, #d8aeff64 0 1deg, transparent 1deg 30deg),
+    radial-gradient(circle, #f6e8ff 0 7%, #a46edf 22%, #241638 54%, #140c25 72%);
+  border-color: #e1c1ff;
+  box-shadow: inset 0 0 16px #c999f96e, 0 0 28px #a46edf80;
+}
+body.compact-campaign:not(.compact-light).high-contrast {
+  --stage-light: #f3fbff;
+}
