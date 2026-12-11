@@ -32,7 +32,7 @@ try {
   await page.goto(base+"?compact=1&dev=1");
   await page.waitForFunction(()=>window.KOTOWARI_DEBUG?.state()?.compactEconomy);
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","moment"));
-  assert.equal(await page.locator("#buildLabel").textContent(),"3.64");
+  assert.equal(await page.locator("#buildLabel").textContent(),"3.65");
   assert.equal(await page.evaluate(()=>getComputedStyle(document.body).colorScheme),"dark");
   assert.match(await page.locator("[data-main-convergence-reward]").textContent(),/かけら|存在/);
   assert.ok(await page.locator("#compactShardWallet").isVisible());
@@ -229,5 +229,53 @@ try {
   assert.deepEqual(errors,[]);
   await ctx.close();
  }
+ // Short phones must retain both an interactive playfield and reachable sheet controls.
+ const phone = await browser.newContext({
+  viewport: {width: 320, height: 568}, isMobile: true, hasTouch: true,
+  reducedMotion: "reduce", serviceWorkers: "block"
+ });
+ const short = await phone.newPage();
+ await short.goto(base + "numbers.mjs");
+ await short.evaluate(async () => {
+  const G = await import("./game.mjs");
+  const S = await import("./save.mjs");
+  const state = G.createState(Date.now(), "normal", true);
+  state.intro.complete = true;
+  state.intro.touches = 8;
+  localStorage.setItem(S.KEYS.compact, S.encode(state, "short phone"));
+ });
+ await short.goto(base + "?compact=1&dev=1");
+ await short.waitForFunction(() => window.KOTOWARI_DEBUG?.state()?.compactEconomy);
+ await short.locator('[data-stage="existence"]').tap();
+ const layout = await short.evaluate(() => {
+  const field = document.querySelector("#touchField");
+  const rect = field.getBoundingClientRect();
+  const sheet = document.querySelector("#sheet").getBoundingClientRect();
+  const expand = document.querySelector("#expandButton").getBoundingClientRect();
+  const nav = document.querySelector("#stageNav").getBoundingClientRect();
+  const stages = [...document.querySelectorAll("#stageNav button[data-stage]")];
+  const y = Math.floor(Math.min(rect.bottom, sheet.top) - 16);
+  const point = [rect.left + 28, rect.right - 28]
+   .map(x => ({x, y}))
+   .find(({x, y}) => document.elementFromPoint(x, y)?.closest("#touchField") === field);
+  return {
+   point, expandSize: [expand.width, expand.height], navBottom: nav.bottom,
+   iconMask: getComputedStyle(stages[0], "::before").maskImage,
+   auraTransition: getComputedStyle(document.querySelector("#uxGrowthAura")).transitionDuration
+  };
+ });
+ assert.ok(layout.point, "a short-phone playfield remains tappable above the half sheet");
+ assert.ok(layout.expandSize.every(size => size >= 44));
+ assert.ok(layout.navBottom <= 568);
+ assert.match(layout.iconMask, /data:image/);
+ assert.equal(layout.auraTransition, "0s");
+ const initial = await short.locator("#primaryValue").textContent();
+ await short.touchscreen.tap(layout.point.x, layout.point.y);
+ await short.waitForFunction(before => document.querySelector("#primaryValue").textContent !== before, initial);
+ await short.locator("#expandButton").tap();
+ assert.equal(await short.locator("#sheet").getAttribute("data-state"), "full");
+ await short.locator('#sheetHandle [data-action="collapse-sheet"]').tap();
+ assert.ok(await short.locator("#sheet").isHidden());
+ await phone.close();
  console.log("PASS compact campaign browser: mobile cards, purchase, automation, stages, persistence and isolation");
 }finally{await browser?.close();server?.kill();}
