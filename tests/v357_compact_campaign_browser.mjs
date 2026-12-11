@@ -249,15 +249,12 @@ try {
  await short.locator('[data-stage="existence"]').tap();
  const layout = await short.evaluate(() => {
   const field = document.querySelector("#touchField");
-  const rect = field.getBoundingClientRect();
-  const sheet = document.querySelector("#sheet").getBoundingClientRect();
+  const core = document.querySelector(".matrix-hero-cube").getBoundingClientRect();
   const expand = document.querySelector("#expandButton").getBoundingClientRect();
   const nav = document.querySelector("#stageNav").getBoundingClientRect();
   const stages = [...document.querySelectorAll("#stageNav button[data-stage]")];
-  const y = Math.floor(Math.min(rect.bottom, sheet.top) - 16);
-  const point = [rect.left + 28, rect.right - 28]
-   .map(x => ({x, y}))
-   .find(({x, y}) => document.elementFromPoint(x, y)?.closest("#touchField") === field);
+  const center = {x: core.x + core.width / 2, y: core.y + core.height / 2};
+  const point = document.elementFromPoint(center.x, center.y)?.closest("#touchField") === field ? center : null;
   return {
    point, expandSize: [expand.width, expand.height], navBottom: nav.bottom,
    iconMask: getComputedStyle(stages[0], "::before").maskImage,

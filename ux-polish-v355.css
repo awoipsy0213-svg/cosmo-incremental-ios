@@ -661,3 +661,25 @@ body.compact-campaign:is(.low-power, .reduced-motion) :is(#uxGrowthAura, .matrix
     transition: none !important;
   }
 }
+
+/* Keep the crystal in view alongside the HUD while the purchase sheet is open. */
+@media (orientation: portrait) and (max-width: 620px) {
+  body.compact-campaign.sheet-open.has-common-info[data-ui-stage="existence"] .world-header {
+    left: 8px;
+    width: min(56%, 278px);
+    transform: none;
+  }
+  body.compact-campaign.sheet-open[data-ui-stage="existence"] .matrix-hero {
+    left: 57%;
+    --matrix-core-size: clamp(60px, 20vw, 100px);
+  }
+  body.compact-campaign.sheet-open[data-ui-stage="existence"] .matrix-hero-orbit {
+    width: min(35vw, 160px);
+  }
+  body.compact-campaign.sheet-open[data-ui-stage="existence"] .matrix-hero-orbit.second {
+    width: min(31vw, 140px);
+  }
+  body.compact-campaign.sheet-open[data-ui-stage="existence"] .matrix-hero-base {
+    width: min(33vw, 150px);
+  }
+}
