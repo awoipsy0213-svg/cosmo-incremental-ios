@@ -489,3 +489,212 @@ body.compact-campaign:not(.compact-light)[data-ui-stage="time"] .time-hex-core {
 body.compact-campaign:not(.compact-light).high-contrast {
   --stage-light: #f3fbff;
 }
+
+/* Lucide stage symbols · assets/LUCIDE-LICENSE.txt */
+body.compact-campaign .stage-nav [data-stage="existence"] { --stage-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%20%3Cpath%20d%3D%22M11.017%202.814a1%201%200%200%201%201.966%200l1.051%205.558a2%202%200%200%200%201.594%201.594l5.558%201.051a1%201%200%200%201%200%201.966l-5.558%201.051a2%202%200%200%200-1.594%201.594l-1.051%205.558a1%201%200%200%201-1.966%200l-1.051-5.558a2%202%200%200%200-1.594-1.594l-5.558-1.051a1%201%200%200%201%200-1.966l5.558-1.051a2%202%200%200%200%201.594-1.594z%22%20%2F%3E%20%3Cpath%20d%3D%22M20%202v4%22%20%2F%3E%20%3Cpath%20d%3D%22M22%204h-4%22%20%2F%3E%20%3Ccircle%20cx%3D%224%22%20cy%3D%2220%22%20r%3D%222%22%20%2F%3E%20%3C%2Fsvg%3E"); }
+body.compact-campaign .stage-nav [data-stage="time"] { --stage-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%20%3Cpath%20d%3D%22M5%2022h14%22%20%2F%3E%20%3Cpath%20d%3D%22M5%202h14%22%20%2F%3E%20%3Cpath%20d%3D%22M17%2022v-4.172a2%202%200%200%200-.586-1.414L12%2012l-4.414%204.414A2%202%200%200%200%207%2017.828V22%22%20%2F%3E%20%3Cpath%20d%3D%22M7%202v4.172a2%202%200%200%200%20.586%201.414L12%2012l4.414-4.414A2%202%200%200%200%2017%206.172V2%22%20%2F%3E%20%3C%2Fsvg%3E"); }
+body.compact-campaign .stage-nav [data-stage="universe"] { --stage-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%20%3Cpath%20d%3D%22M20.341%206.484A10%2010%200%200%201%2010.266%2021.85%22%20%2F%3E%20%3Cpath%20d%3D%22M3.659%2017.516A10%2010%200%200%201%2013.74%202.152%22%20%2F%3E%20%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22%20%2F%3E%20%3Ccircle%20cx%3D%2219%22%20cy%3D%225%22%20r%3D%222%22%20%2F%3E%20%3Ccircle%20cx%3D%225%22%20cy%3D%2219%22%20r%3D%222%22%20%2F%3E%20%3C%2Fsvg%3E"); }
+body.compact-campaign .stage-nav [data-stage="life"] { --stage-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%20%3Cpath%20d%3D%22M14%209.536V7a4%204%200%200%201%204-4h1.5a.5.5%200%200%201%20.5.5V5a4%204%200%200%201-4%204%204%204%200%200%200-4%204c0%202%201%203%201%205a5%205%200%200%201-1%203%22%20%2F%3E%20%3Cpath%20d%3D%22M4%209a5%205%200%200%201%208%204%205%205%200%200%201-8-4%22%20%2F%3E%20%3Cpath%20d%3D%22M5%2021h14%22%20%2F%3E%20%3C%2Fsvg%3E"); }
+
+/* v3.65 · Compact campaign: a continuous playfield with a thumb-height dock. */
+body.compact-campaign {
+  --deck-font: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+  --deck-edge: #abbfe242;
+  --deck-highlight: #e8f4ff;
+}
+body.compact-campaign:not(.compact-light) {
+  --deck-edge: rgb(var(--stage-rgb) / .28);
+  --deck-highlight: var(--stage-light);
+}
+body.compact-campaign :is(.app-top, .world-header, .stage-nav, #sheet, #organizerDrawer) {
+  font-family: var(--deck-font);
+}
+body.compact-campaign .app-top .brand-mark {
+  border-radius: 10px 3px 10px 3px;
+  letter-spacing: 0;
+}
+body.compact-campaign .world-header #stageTitle {
+  font-size: clamp(16px, 4.5vw, 24px);
+  font-weight: 750;
+  letter-spacing: .34em;
+  margin-inline-start: .34em;
+}
+body.compact-campaign .world-header .stage-kicker,
+body.compact-campaign #sheetHandle .sheet-overline {
+  display: none;
+}
+body.compact-campaign .stage-hud .primary-value {
+  font: 750 clamp(21px, 6vw, 32px)/1.08 var(--deck-font) !important;
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+}
+body.compact-campaign .stage-nav {
+  gap: 4px;
+  padding-inline: max(5px, env(safe-area-inset-left)) max(5px, env(safe-area-inset-right));
+}
+body.compact-campaign .stage-nav button {
+  min-height: 44px;
+  border-radius: 10px;
+  touch-action: manipulation;
+}
+body.compact-campaign .stage-nav button[data-stage] {
+  min-width: 44px;
+  padding-block: 3px 5px;
+}
+body.compact-campaign .stage-nav button[data-stage]::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  -webkit-mask: var(--stage-icon) center / contain no-repeat;
+  mask: var(--stage-icon) center / contain no-repeat;
+}
+body.compact-campaign .stage-nav button[data-stage].active::after {
+  width: 16px;
+  height: 2px;
+  left: calc(50% - 8px);
+  bottom: 3px;
+  border-radius: 2px;
+}
+body.compact-campaign #sheetHandle {
+  min-height: 48px;
+  flex-basis: 48px;
+  padding-block: 2px;
+}
+body.compact-campaign #sheetHandle :is(.icon-button, .buy-mode-cycle) {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+body.compact-campaign #sheetHandle .buy-mode-cycle { min-width: 52px; }
+body.compact-campaign #sheetHeading { font-size: 14px; }
+body.compact-campaign #sheetBody {
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+}
+body.compact-campaign :is(.kw-sheet-body, #organizerLinks) :is(button, select) {
+  touch-action: manipulation;
+}
+body.compact-campaign #sheetBody .compact-campaign-card {
+  border-radius: 5px 12px 5px 12px;
+}
+body.compact-campaign #sheetBody .compact-campaign-buy {
+  border-radius: 4px 9px 4px 9px;
+}
+body.compact-campaign:not(.compact-light) #appRoot {
+  isolation: isolate;
+}
+body.kw-app.compact-campaign:not(.compact-light)[data-ui-stage="existence"] #appRoot {
+  background: radial-gradient(ellipse at 50% 56%, #153b47 0, #0a192d 36%, transparent 76%), #050913 !important;
+}
+body.compact-campaign:not(.compact-light) :is(.app-top, .common-info-bar, .stage-nav) {
+  background: linear-gradient(160deg, #121e31f7, #070e1bf7) !important;
+  border-color: var(--deck-edge) !important;
+}
+body.compact-campaign:not(.compact-light) #sheet {
+  border-radius: 22px 22px 0 0;
+  background: linear-gradient(145deg, rgb(var(--stage-rgb) / .12), transparent 44%), #0b1424 !important;
+  border-color: var(--deck-edge) !important;
+  box-shadow: inset 0 1px 0 rgb(var(--stage-rgb) / .2), 0 -10px 30px #0008 !important;
+}
+body.compact-campaign:not(.compact-light) #sheetHandle {
+  background: linear-gradient(95deg, rgb(var(--stage-rgb) / .1), #101a2b 47%) !important;
+}
+body.compact-campaign:not(.compact-light) #sheetHandle::before {
+  background: var(--deck-highlight);
+  opacity: .55;
+}
+body.compact-campaign:not(.compact-light) .stage-nav button[data-stage].active {
+  color: var(--deck-highlight) !important;
+}
+body.compact-campaign:not(.compact-light) .stage-nav button[data-stage].active::after {
+  background: var(--deck-highlight);
+}
+body.compact-campaign:not(.compact-light) :is(#organizerDrawer, #confirmDialog) {
+  background: linear-gradient(140deg, #18273b, #0d1626);
+  border: 1px solid var(--deck-edge);
+  color: #f0f5ff;
+}
+body.compact-campaign:not(.compact-light)[data-ui-stage="existence"] #touchField.cosmic-scene {
+  background:
+    radial-gradient(ellipse at 50% 56%, transparent 0 32%, #94e8e713 33%, transparent 34% 51%, #7dd8e013 52%, transparent 53%),
+    radial-gradient(ellipse at 50% 55%, #163b50 0, #0b2338 32%, #070b17 76%) !important;
+}
+body.compact-campaign:not(.compact-light)[data-ui-stage="existence"] .matrix-hero-cube {
+  background:
+    radial-gradient(ellipse at 31% 21%, #f5ffff 0, #b2fff6 7%, #66dad06b 15%, transparent 29%),
+    repeating-linear-gradient(160deg, transparent 0 8px, #a0fff546 10px, #6cc2e428 12px, transparent 17px),
+    radial-gradient(circle at 36% 38%, #74d2c9 0, #287987 28%, #153153 51%, #101527 70%) !important;
+  box-shadow: inset 0 0 13px #b5fff8a6, 0 0 32px #5ee1d58c, 0 0 66px #487cf05c !important;
+}
+body.compact-campaign:not(.compact-light)[data-ui-stage="existence"] .matrix-hero-orbit {
+  border-width: 1px;
+}
+body.compact-campaign:not(.compact-light)[data-ui-stage="existence"] #uxGrowthAura {
+  background: radial-gradient(ellipse at 50% 54%, transparent 22%, rgb(var(--stage-rgb) / .22) 34%, transparent 65%);
+}
+body.compact-campaign:not(.compact-light):is([data-ui-stage="universe"], [data-ui-stage="life"]) .stage-identity-panel {
+  background: linear-gradient(135deg, var(--stage-shade), #0a1526 75%);
+  border-color: var(--deck-edge);
+}
+body.compact-campaign :is(#stageNav, #sheetHandle, #sheetBody) button:focus-visible {
+  outline-width: 2px;
+  outline-offset: -3px;
+}
+@media (orientation: portrait) and (max-width: 620px) {
+  body.compact-campaign { --sheet-half-height: clamp(224px, 45dvh, 410px); }
+}
+@media (orientation: portrait) and (max-height: 700px) {
+  body.compact-campaign { --sheet-half-height: clamp(224px, 40dvh, 280px); }
+  body.compact-campaign.has-common-info[data-ui-stage="existence"] .world-header { top: 27px; }
+  body.compact-campaign.sheet-open[data-ui-stage="existence"] .matrix-hero { --matrix-core-size: clamp(60px, 20vw, 90px); }
+}
+body.compact-campaign:is(.low-power, .reduced-motion) :is(#uxGrowthAura, .matrix-hero-cube) {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  body.compact-campaign :is(#uxGrowthAura, .matrix-hero-cube) {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Keep the crystal in view alongside the HUD while the purchase sheet is open. */
+@media (orientation: portrait) and (max-width: 620px) {
+  body.compact-campaign.sheet-open.has-common-info[data-ui-stage="existence"] .world-header {
+    left: 8px;
+    width: min(56%, 278px);
+    transform: none;
+  }
+  body.compact-campaign.sheet-open[data-ui-stage="existence"] .matrix-hero {
+    left: 57%;
+    --matrix-core-size: clamp(60px, 20vw, 100px);
+  }
+  body.compact-campaign.sheet-open[data-ui-stage="existence"] .matrix-hero-orbit {
+    width: min(35vw, 160px);
+  }
+  body.compact-campaign.sheet-open[data-ui-stage="existence"] .matrix-hero-orbit.second {
+    width: min(31vw, 140px);
+  }
+  body.compact-campaign.sheet-open[data-ui-stage="existence"] .matrix-hero-base {
+    width: min(33vw, 150px);
+  }
+}
+@media (orientation: portrait) and (max-width: 620px) {
+  body.compact-campaign.sheet-open[data-ui-stage="existence"] .world-matrix {
+    left: auto;
+    right: 8px;
+    width: 38%;
+    transform: none;
+  }
+}
+body.compact-campaign:not(.compact-light) :is(.notice-bar, .update-bar) {
+  background: #122136;
+  border-color: var(--deck-edge);
+}
+body.compact-campaign:not(.compact-light) :is(.notice-bar, .update-bar) :is(span, button) {
+  color: #eaf5ff;
+}
