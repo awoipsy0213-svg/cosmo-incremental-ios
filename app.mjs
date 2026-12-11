@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 46168)
-Total output lines: 2374
-
 import {CONFIG} from "./balance-config.mjs";
 import {UNIVERSE_RESOURCE_RULES,resourceEligible} from "./universe-confirmed-v4.mjs";
 import {KNOWLEDGE_IDS,KNOWLEDGE_NAMES,knowledgeLevel,coreRequirements,autoPlanetAvailable} from "./universe-progression-v316.mjs";
@@ -856,7 +853,555 @@ function engravingHTML(){
   </div>
   ${[1,2,3].map(tier=>`<h3 class="engraving-tier-title">刻印 ${["初級","中級","上級"][tier-1]} / 取得 ${count(tier)}/10</h3>
     <div class="row-grid engraving-list">
-    ${ca…16168 tokens truncated…ettings.confirmEngravingPurchase:state.settings.confirmEngravingUpgrade)||m==="MAX"&&state.settings.confirmMaxPurchase&&A(q.cost).cmp(A(wallet).mul(.9))>=0;
+    ${catalogue.filter(x=>x.tier===tier).map(item=>{
+      const owned=e.owned.includes(item.id),level=e.levels?.[item.id],q=engravingPurchaseQuote(state,item.id),upgrade=G.engravingTrialUpgradeQuote(state,item.id);
+      const levelText=!owned?"Lv.0":Number.isSafeInteger(level)?"Lv."+level.toLocaleString("ja-JP"):"Lv.―";
+      const levelHint=!owned?"未取得":Number.isSafeInteger(level)?"現在のレベル："+level.toLocaleString("ja-JP"):"取得済み・レベルの記録なし";
+      const price=owned?upgrade.price:q.price??item.cost;
+      const shownPrice=price===undefined||price===null?"—":formatExistenceDisplay(price,{roundUp:true});
+      const purchasable=owned?upgrade.ok:q.ok;
+      const verb=owned?"強化":"取得",action=owned?"data-engraving-trial-upgrade":"data-engraving-buy";
+      const gain=purchasable?"Lv. +1":owned&&upgrade.reason==="この刻印はLv1で完成しています"?"完成":"上昇 —",costInfo="費用 "+shownPrice+" 存在";
+      const full=item.name+"："+costInfo+" / 購入 ×"+(purchasable?1:0)+" / "+gain;
+      const button='<button type="button" class="wide-button engraving-purchase-button dense-purchase-button" '+
+        action+'="'+esc(item.id)+'" '+(!purchasable||readOnly||store.blocked?"disabled":"")+
+        ' aria-label="'+esc(item.name+"を"+verb+"。"+full)+'" title="'+esc(full)+'">'+
+        '<span class="purchase-cost engraving-cost" title="'+esc(costInfo)+'"><span class="purchase-symbol" aria-hidden="true">✧</span>'+
+        '<strong>'+esc(shownPrice)+'</strong><small>存在</small></span>'+
+        '<span class="purchase-action">購入 ×<strong>'+(purchasable?"1":"0")+'</strong></span>'+
+        '<span class="purchase-delta">'+esc(gain)+'</span></button>';
+      return `<article class="kw-card engraving-card" data-engraving-entry="${item.id}">
+        <div class="card-top"><strong title="${esc(item.name)}">${esc(item.name)}</strong><span class="badge engraving-level ${owned?"confirmed":""}" title="${esc(levelHint)}" aria-label="${esc(levelHint)}">${esc(levelText)}</span></div>
+        <button type="button" class="engraving-detail-button" data-engraving-detail="${item.id}" aria-label="${esc(item.name)}の効果詳細" title="効果の詳細">⋯</button>
+        <small class="engraving-effect" title="${esc(item.description)}">${esc(item.description)}</small>
+        ${button}
+      </article>`;
+    }).join("")}</div>`).join("")}
+  ${autoControls}
+  ${e.owned.some(id=>e.levels?.[id]===undefined)?'<p class="tiny muted">一部の刻印は以前の記録からレベルを確認できません。取得済みの状態は保持されています。</p>':""}`;
+}
+function flowHTML(){
+  return timeHexFlowPanel(state.time,CONTENT.concepts,CONTENT.principles,icon,{readOnly:readOnly||store.blocked});
+}
+function miraclesHTML(){
+  return timeHexMiraclesPanel(state.time,CONTENT.principles);
+}
+function icon(c){
+  const n=c.iconIndex;
+  const count=3+n%6,rot=Math.floor(n/6)*17;
+  const points=Array.from({length:count},(_,i)=>{const a=(i/count*360+rot)*Math.PI/180;return `${16+10*Math.cos(a)},${16+10*Math.sin(a)}`;}).join(" ");
+  return `<svg class="concept-icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="${4+Math.floor(n/8)%4}"/><polygon points="${points}"/><circle cx="${6+n%5*5}" cy="${6+Math.floor(n/5)%5*5}" r="1.4" fill="currentColor"/></svg>`;
+}
+const CONCEPT_EFFECT_NAMES={event:"干渉発生",interval:"干渉周期",time:"時の進行",world:"世界時間",
+  source:"オーブ生成",planetGrowth:"惑星の成長",observation:"観測・理解",resource:"宇宙資源",
+  interference:"惑星間干渉",weight:"残滓抽選重み",auto:"自動化効率",pending:"条件整備待ち"};
+function conceptHTML(){
+  const t=state.time,known=CONTENT.concepts.filter(c=>
+    (t.growth?.totals?.[c.id]&&t.growth.totals[c.id]!=="0")||(t.residues[c.id]||0)>0||t.concepts[c.id]>0);
+  const count=CONTENT.concepts.filter(c=>t.growth?.recognized?.[c.id]||t.concepts[c.id]>0).length;
+  return `<p class="panel-intro">残滓の獲得に応じて概念が成長します。10個で認識し、固有効果は自動で強化されます。</p>
+    <div class="kw-row"><span>認識 ${count} / 77<small>共通の？？？ ${t.common} / 100</small></span><small>100個で自動抽選</small></div>
+    ${known.length?`<div class="row-grid">${known.map(c=>{
+      const total=t.growth?.totals?.[c.id]||String(t.residues[c.id]||0);
+      const recognized=Boolean(t.growth?.recognized?.[c.id]||t.concepts[c.id]>0);
+      const effect=G.conceptEffect(state,c.id),max=BigInt(total)>=growthCap(c);
+      const progress=recognized?Math.min(100,Math.max(0,(effect?.progress||0)*100)):Number(BigInt(total)>=10n?10n:BigInt(total))*10;
+      const name=recognized?c.name:"？？？の残滓";
+      const effectName=CONCEPT_EFFECT_NAMES[effect?.rule?.type]||"固有効果";
+      const bonus=effect?.bonus?((effect.bonus)*100).toFixed(2)+"%":"0%";
+      const status=effect?.active?"発動中":"待機中";
+      const info=recognized?effectName+" +"+bonus+" · "+status:"認識すると効果が明らかになります";
+      return `<article class="kw-card concept-card time-growth-card" data-concept-id="${esc(c.id)}">
+        <div class="card-top">${icon(c)}<strong class="${recognized?"":"unrecognized"}" title="${esc(name)}">${esc(name)}</strong></div>
+        <small>${recognized?`累計 ${esc(formatGrowthInt(total))} / ${esc(formatGrowthInt(growthCap(c)))}`:BigInt(total)>=10n?`残滓 ${esc(formatGrowthInt(total))} 個`:`残滓 ${esc(formatGrowthInt(total))} / 10`}</small>
+        <small title="${esc(info)}">${esc(info)}</small>
+        <div class="slim-progress" aria-label="${recognized?"効果成長":"概念認識"} ${progress.toFixed(1)}%"><i style="width:${progress.toFixed(2)}%"></i></div>
+        <small>${recognized?(max?"MAX · 超過分は永続熟練度へ":"累計に応じて自動成長"):(BigInt(total)>=10n?"認識条件待ち":"10個で概念を認識")}</small>
+      </article>`;
+    }).join("")}</div>`:'<div class="empty-state"><p>まだ残滓は見つかっていません。</p></div>'}`;
+}
+function planetHTML(){
+  const u=state.universe,p=G.planet(state);
+  return `<p class="panel-intro">惑星は自然成長し、投入した資源の固有効果が積み上がります。星齢は経過時間であり、残り寿命ではありません。</p>
+    <div class="kw-row"><span>惑星 ${u.planets.length} / ${u.maxPlanets}<small>初回崩壊 → 《惑星の破滅》 → 2惑星</small></span><button data-action="create-planet" ${u.planets.length>=u.maxPlanets?"disabled":""}>生成する</button></div>
+    ${u.planets.length?`<select class="input-select" id="planetSelect" aria-label="育成する惑星">${u.planets.map((p,i)=>`<option value="${p.id}" ${u.selectedPlanetId===p.id?"selected":""}>惑星 ${i+1} · ${p.id}</option>`).join("")}</select>`:""}
+    ${p?`<div class="row-grid" style="margin-top:10px">${CONTENT.stats.map((x,i)=>{
+      const known=p.observed.includes(x.id);
+      const v=x.id==="age"?G.ageSeconds(p):p.stats[x.id];
+      return `<div class="kw-card stat-card"><strong ${known?"":'class="unknown-label"'}>${known?x.name:""}</strong><div class="stat-number" aria-label="${known?x.name:"未知の数値"+(i+1)}">${f(v,x.id==="age"?0:3)}${known&&x.id==="age"?" 秒":""}${known&&x.id==="stability"?"%":""}</div>${known?`<small>${x.description}</small>`:""}</div>`;
+    }).join("")}</div>`:'<div class="empty-state"><div class="glyph">◌</div><p>物質が、ひとつの惑星になる。</p><small>初回は費用なしで生成できます。</small></div>'}
+    ${p?.evidence?.investmentsByResource&&Object.keys(p.evidence.investmentsByResource).length?`<div class="kw-card investment-ledger">
+      <strong>この惑星への資源投入履歴</strong>
+      <small>投入した資源の種類と個数を惑星IDで保存します。残高や他の惑星の投入数と混同しません。</small>
+      ${Object.entries(p.evidence.investmentsByResource).sort(([a],[b])=>a.localeCompare(b)).map(([id,quantity])=>{
+        const name=CONTENT.resources.find(r=>r.id===id)?.name||id;
+        return `<div class="kw-row"><span>${esc(name)} <small>${id}</small></span><strong>${f(quantity)}個</strong></div>`;
+      }).join("")}
+    </div>`:""}
+    <div class="status-note">自然崩壊で質量と圧力に応じた資源を獲得します。惑星間の操作は「観測」から行えます。</div>
+    ${p&&((p.core?.started||p.core?.formed)||Object.values(p.stats).some(v=>Number(v)>100))?`<div class="kw-card cosmic-core-card">
+      <div class="card-top"><strong>惑星内部のコア</strong><span class="badge">${p.core?.formed?"形成済み":p.core?.started?"形成中":"未形成"}</span></div>
+      <small>形成度 ${Math.floor(p.core?.progress||0)}% · 脈動 ${p.core?.pulses||0}回</small>
+      <div class="slim-progress"><i style="width:${Math.min(100,p.core?.progress||0)}%"></i></div>
+      <small>地表現象 ${p.core?.surfaceCount||0}回 · 未知の構造 ${p.core?.lifeStage||0}/3</small>
+      ${!p.core?.started&&!p.core?.formed?`<button class="wide-button" data-action="start-core" ${!coreRequirements(p,u).ok||A(u.resources.UR6_01||0).cmp(1)<0?"disabled":""}>R6資源でコア形成開始</button>`:""}
+    </div>`:""}
+    ${autoPlanetAvailable(u)?`<div class="kw-card">
+      <div class="card-top"><strong>惑星の自動生成</strong><span class="badge">${u.autoGenerate?"ON":"OFF"}</span></div>
+      <small>5分ごとに空き枠を確認 · 生成費 R1資源100個</small>
+      <label class="kw-row">各R1の最低保有量
+        <select class="input-select" id="autoReserveSelect">
+        ${[0,10,100,1000].map(v=>`<option value="${v}" ${u.autoReserve===v?"selected":""}>${v}個</option>`).join("")}
+        </select>
+      </label>
+      <button class="wide-button" data-action="toggle-auto-planet">${u.autoGenerate?"自動生成を停止":"自動生成を開始"}</button>
+    </div>`:""}
+    `;
+}
+const statName=id=>CONTENT.stats.find(st=>st.id===id)?.name||id;
+function resourcesHTML(){
+  const u=state.universe,visible=CONTENT.resources.filter(r=>u.discoveredResources.includes(r.id)||A(u.resources[r.id]||0).cmp(0)>0);
+  return `<p class="panel-intro">全42資源は質量と固有ステータスを育てます。時間ごとに獲得し、最終崩壊では追加報酬を受け取ります。</p>
+    <div class="status-note">資源は時間の経過と惑星の崩壊で獲得できます。</div>
+    ${mode==="lab"?`<label class="kw-row">従来の検証方式<select class="input-select" id="receiptSelect"><option value="" ${!u.receiptMode?"selected":""}>未選択</option><option value="A" ${u.receiptMode==="A"?"selected":""}>A：崩壊で受領</option><option value="B" ${u.receiptMode==="B"?"selected":""}>B：時間＋崩壊</option></select></label>`:""}
+
+    ${visible.length?`<div class="row-grid">${visible.map(r=>{
+      const rule=UNIVERSE_RESOURCE_RULES[r.id],effects=Object.entries(rule?.effects||{}).map(([id,n])=>statName(id)+" +"+n).join(" / ");
+      return `<div class="kw-card"><div class="card-top"><strong>${esc(r.name)}</strong><span class="badge">R${r.rank}</span></div>
+      <small>所持 ${f(u.resources[r.id]||0)}</small>
+      <small>1個投入：質量 +${rule?.mass||0} / ${effects}</small>
+      <div class="invest-choices">${[1,10,10000].map((n,k)=>{const max=A(u.resources[r.id]||0).cmp(10000)>=0?10000:Math.floor(A(u.resources[r.id]||0).toNumber());const amount=k===2?max:n;return `<button class="wide-button" data-invest="${r.id}" data-count="${amount}" ${!G.planet(state)||amount<1||A(u.resources[r.id]||0).cmp(amount)<0?"disabled":""}>${k===2?"MAX":"×"+n}</button>`;}).join("")}</div></div>`;
+    }).join("")}</div>`:'<div class="empty-state"><p>まだ資源を所持していません。惑星の時間生産を観測してください。</p></div>'}`;
+}
+function observationsHTML(){
+  const u=state.universe,p=G.planet(state);
+  const partners=u.planets.filter(x=>x.id!==p?.id);
+  const other=partners.find(x=>x.id===interferencePartnerId)||partners[0]||null;
+  const actions=[
+    {type:"collision",name:"惑星衝突",detail:"2惑星を消費して質量80%を持つ新惑星を生成。コア保有惑星は対象外。"},
+    {type:"transfer",name:"成長移転",detail:"元の自然質量成長を10分停止し、通常成長の50%を別惑星に移転。"},
+    {type:"induce",name:"崩壊誘発",detail:"指定惑星を即時に最終崩壊。自然崩壊と同額の報酬、10分間隔。"},
+    {type:"stabilize",name:"惑星安定化",detail:"防護系R1を消費し安定度を1上昇（最大90）。同一惑星で有効時間5分間隔。"}
+  ];
+  return `<p class="panel-intro">現象の観測から名称を認識し、理解度100で干渉を解放。発見済みの知識は惑星が崩壊しても保持します。</p>
+    <h3>観測した現象の理解度</h3>
+    <div class="row-grid">${KNOWLEDGE_IDS.map(id=>{
+      const value=knowledgeLevel(u,id);
+      return `<div class="kw-card knowledge-card">
+        <div class="card-top"><strong>${value>0?KNOWLEDGE_NAMES[id]:"未知の現象"}</strong><span class="badge">${Math.round(value)} / 100</span></div>
+        <div class="slim-progress"><i style="width:${value}%"></i></div>
+      </div>`;
+    }).join("")}</div>
+    ${p?`<div class="kw-card">
+      <strong>観測対象：${esc(p.id)}</strong>
+      <small>認識ステータス ${p.observed.length} / 15</small>
+      <small>惑星内部 ${p.core?.formed?"脈動中":p.core?.started?"コア形成中":"未形成"} · 地表事象 ${p.core?.surfaceCount||0}回</small>
+      <small>生命へ続く変化 ${p.core?.lifeStage||0}/3</small>
+    </div>
+    <h3>惑星への干渉</h3>
+    ${partners.length?`<label class="kw-row interference-selector">相手の惑星
+       <select id="interferencePartner" class="input-select" aria-label="干渉する相手惑星">
+       ${partners.map(x=>`<option value="${esc(x.id)}" ${other?.id===x.id?"selected":""}>${esc(x.id)}</option>`).join("")}
+       </select></label>`:""}
+    <div class="row-grid interference-actions">${actions.map(action=>{
+      const two=action.type==="collision"||action.type==="transfer";
+      const quote=G.interferenceQuote(state,action.type,p.id,two?other?.id:null,Date.now());
+      return `<div class="kw-card interference-action">
+        <div class="card-top"><strong>${esc(action.name)}</strong>
+        <span class="badge ${quote.ok?"confirmed":""}">${quote.ok?"解放済み":"条件未達"}</span></div>
+        <small>${esc(action.detail)}</small>
+        ${quote.ok?`<small>必要なR1資源：${f(quote.price)}</small>`:`<small>${esc(quote.reason)}</small>`}
+        <button class="wide-button" data-interference="${action.type}"
+          ${!quote.ok||readOnly||store.blocked?"disabled":""}>${quote.ok?"確認して実行":"実行不可"}</button>
+      </div>`;
+    }).join("")}</div>
+    <p class="tiny muted">干渉を実行すると資源を消費します。</p>`:"<div class='status-note'>先に惑星を生成してください。</div>"}
+    `;
+}
+function boostHTML(){
+  const v=G.boostValues(state),s=state.boost;
+  const ledger=s.accounting||G.freshBoostAccounting();
+  const extraStored=Math.max(0,s.seconds-v.capacity);
+  const overCap=extraStored>0?`<p class="status-note">旧BOOST残高を容量外で保護中：超過 ${duration(extraStored)}。この残高は使用できますが、容量を下回るまで新規蓄積はありません。</p>`:"";
+  const legacyBit=s.timeOnlyMigration?.previousActive;
+  const legacyLevels=s.timeOnlyMigration?.legacyUpgradeLevels;
+  const migrationNote=s.timeOnlyMigration?.source!=="new"?
+    `旧版の加速設定（${legacyBit===null?"状態不明":legacyBit?"ON":"OFF"}）は履歴として保持し、新時間加速はOFFから開始しました。${Array.isArray(legacyLevels)?" 旧強化Lv："+legacyLevels.join(" / ")+"（購入履歴保護・新5系統へ転用しない）":""}`:"";
+  const auditNames={earned:"獲得",spent:"使用",upgrade:"強化購入",discarded:"容量超過",pending:"保留"};
+  const items=ledger.entries.slice(-20).reverse().map(e=>`<li>${esc(new Date(e.at).toLocaleString("ja-JP"))} · ${auditNames[e.kind]||"保留"} ${e.seconds.toFixed(3)}秒${mode==="lab"&&e.note?" · "+esc(e.note):""}</li>`).join("");
+  const auditHTML=`<details class="kw-card boost-audit"><summary>BOOST取引記録（直近20件を表示）</summary>
+    <p>獲得 ${ledger.earned.toFixed(3)}秒／使用 ${ledger.spent.toFixed(3)}秒／強化 ${ledger.upgrade.toFixed(3)}秒／容量超過 ${ledger.discarded.toFixed(3)}秒</p>
+    
+    ${items?`<ol>${items}</ol>`:"<p>まだ記録がありません。</p>"}</details>`;
+
+  if(mode!=="lab"){
+    const labels=["BOOST基礎獲得速度","オフラインBOOST獲得倍率","BOOST容量","ゲーム内時間倍率","時間加速の消費効率"];
+    const levels=s.trialLevels||[0,0,0,0,0],trialConfig=CONFIG.provisional.boostTrial;
+    const view=(i,b,lv)=>[
+      duration(CONFIG.confirmed.boostOfflineSecondsPerHour*(1+lv[0]*trialConfig.baseGainStep))+"/時",
+      "×"+(1+lv[1]*trialConfig.offlineGainStep).toFixed(2),
+      duration(b.capacity),
+      "×"+b.timeMultiplier,
+      "消費"+(b.consumptionFactor*100).toFixed(0)+"%"
+    ][i];
+    return `<div class="kw-card boost-status-card">
+      <div class="card-top"><strong data-boost-remaining>${duration(s.seconds)} / ${duration(v.capacity)}</strong><span class="badge" data-boost-state>${s.active?"加速中":"待機中"}</span></div>
+      <div class="slim-progress"><i data-boost-progress style="width:${Math.min(100,100*s.seconds/v.capacity)}%"></i></div>
+      <small>オフライン +${duration(v.offlineRate*3600)}/時 · オンライン獲得なし · 時間×${v.timeMultiplier} · 消費係数 ${v.consumptionFactor.toFixed(2)}</small>
+      <small data-boost-fill>${extraStored>0?"旧残高を容量外で保護中":`満タンまで ${duration(v.offlineRate>0?(v.capacity-s.seconds)/v.offlineRate:0)}（離席時間）`}</small>
+      <button class="wide-button" data-action="toggle-boost" ${s.seconds<1&&!s.active?"disabled":""}>${s.active?"時間加速を停止":"時間×"+v.timeMultiplier+"を開始"}</button>
+      ${overCap}
+    </div>
+    <h3>BOOST強化</h3>
+    <div class="kw-list">${labels.map((label,i)=>{
+      const q=G.boostTrialPurchaseQuote(state,i);
+      const lv=[...levels];lv[i]=Math.min(trialConfig.limits[i],lv[i]+1);
+      const nextState={...state,boost:{...state.boost,trialLevels:lv}};
+      const after=G.boostValues(nextState);
+      return `<div class="kw-card boost-trial-card">
+        <div class="card-top"><strong>${esc(label)}</strong><span class="badge">Lv.${levels[i]} / ${trialConfig.limits[i]}</span></div>
+        <small>${esc(view(i,v,levels))} ${q.current===trialConfig.limits[i]?"（上限）":"→ "+esc(view(i,after,lv))}</small>
+        <button class="wide-button" data-boost-trial-buy="${i}" ${!q.ok||readOnly||store.blocked?"disabled":""}>${q.ok?"強化 · "+duration(q.cost)+" BOOST":esc(q.reason||"購入不可")}</button>
+      </div>`;
+    }).join("")}</div>
+    ${migrationNote?`<details class="tiny muted"><summary>以前のBOOST情報</summary><p>${esc(migrationNote)}</p></details>`:""}${auditHTML}`;
+  }
+  const labels=["オフライン効率","進行対象時間","BOOST基礎獲得","オフライン獲得倍率","容量"];
+  return `<div class="kw-card boost-status-card"><div class="card-top"><strong data-boost-remaining>${duration(s.seconds)} / ${duration(v.capacity)}</strong><span class="badge" data-boost-state>${s.active?"加速中":"蓄積中"}</span></div><div class="slim-progress"><i data-boost-progress style="width:${Math.min(100,100*s.seconds/v.capacity)}%"></i></div>
+    <p>オンライン新規獲得なし · 現実オフライン ${duration(v.offlineRate*3600)}/時（旧試験強化の影響を含む）</p>
+    <small data-boost-fill>オフラインで満タンまで ${duration((v.capacity-s.seconds)/v.offlineRate)}</small>
+    <button class="wide-button" data-action="toggle-boost" ${s.seconds<1&&!s.active?"disabled":""}>${s.active?"加速を停止":"加速を開始 ×2（仮設定）"}</button>
+    <p class="tiny">m倍速では実時間1秒につきBOOST(m−1)秒を消費します。タップ威力は直接増えません。アプリを閉じている間は消費しません。</p></div>
+    <h3>追加のBOOST設定</h3><p class="panel-intro">旧来の試験効果・購入履歴をlabセーブに隔離しています。新しい正式5強化系統の価格・増加幅は未決定であり、ここでは研究以外に適用されません。</p>
+    <div class="kw-list">${labels.map((x,i)=>{
+      const current=[`${Math.round(v.efficiency*100)}%`,duration(v.offlineCap),`${duration(v.onlineRate*3600)}/時`,`${(v.offlineRate/(CONFIG.confirmed.boostOfflineSecondsPerHour/3600)).toFixed(2)}倍`,duration(v.capacity)][i];
+      const trial=JSON.parse(JSON.stringify(state));trial.mode="lab";trial.boost.upgrades[i]++;
+      const next=G.boostValues(trial),nexts=[`${Math.round(next.efficiency*100)}%`,duration(next.offlineCap),`${duration(next.onlineRate*3600)}/時`,`${(next.offlineRate/(CONFIG.confirmed.boostOfflineSecondsPerHour/3600)).toFixed(2)}倍`,duration(next.capacity)];
+      return `<div class="kw-card"><strong>${x}</strong><small>現在 ${current} → 強化後 ${mode==="lab"?nexts[i]:"？？？"}</small><button class="wide-button" data-boost-upgrade="${i}" ${mode!=="lab"?"disabled":""}>${mode==="lab"?duration(boostTrialCost(s.upgrades[i]))+"で1段階（新しい暫定案）":"費用 ？？？ / 未適用"}</button></div>`;
+    }).join("")}</div><p class="status-note">旧5系統のラボ用試案は通常プレイには適用されません。オフライン中はBOOSTのみ蓄積し、オーブ・時・惑星の進行は停止します。</p>${auditHTML}`;
+}
+function achievementHTML(){
+  return `<p class="panel-intro">これまでの達成と発見を確認できます。</p><div class="kw-list">${CONTENT.achievements.map(x=>`<div class="kw-card"><div class="card-top"><strong>${state.achievements.includes(x.id)?"✦":"◇"} ${x.name}</strong><span class="badge">${state.achievements.includes(x.id)?"達成":"未達成"}</span></div><p>${x.description}</p><small>${state.achievements.includes(x.id)?"達成済み":x.id==="engravingObservation"?"条件：？？？":"未達成"}</small></div>`).join("")}</div>`;
+}
+function statisticsHTML(){
+  const values=[["タップ入力",state.counters.taps.toLocaleString("ja-JP")],["収束",state.convergenceCount.toLocaleString("ja-JP")+"回"],["累計オーブ",orbDisplay(state.totalOrbs)],["累計獲得存在",existenceText(state.totalExistenceEarned,{full:true})],["余剰存在",existenceText(state.surplusExistence,{full:true})],...(state.time.unlocked?[["源総Lv.",Object.values(compactMode?compactState(state).sources:state.sources).reduce((v,x)=>v+x.level,0).toLocaleString("ja-JP")],["概念形成",Object.values(state.time.concepts).filter(x=>x>0).length+" / 77"]]:[]),["オンライン",duration(state.counters.onlineSeconds)],["オフライン",duration(state.counters.offlineSeconds)]];
+  const t=state.telemetry,rows=consecutiveOrbGains(t);
+  const logarithmic=v=>{const a=A(v);return a.m>0?Math.max(0,a.e+Math.log10(a.m)+1):0;};
+  const max=Math.max(1,...rows.filter(r=>r.gain!==null).map(r=>logarithmic(r.gain)));
+  return `<p class="panel-intro">累計獲得存在は収束で獲得した存在の総量です（最初の存在1を除く）。刻印で消費しても減りません。${mode==="lab"?"テスト追加分も含みます。":""}オーブの測定できなかった区間は補間しません。</p>
+    <div class="sub-grid">${values.map(([k,v])=>`<div class="kw-card"><small>${k}</small><strong>${v}</strong></div>`).join("")}</div>
+    <h3>直近10分の獲得量 · 5秒ごと</h3>
+    <div class="kw-card telemetry-card">
+      ${rows.length?`<div class="telemetry-chart" role="img" aria-label="直近10分のオンラインオーブ獲得推移">
+      ${rows.map((r,i)=>`<i class="telemetry-bar ${r.gain===null?"telemetry-gap":""}" style="height:${r.gain===null?2:Math.max(3,100*logarithmic(r.gain)/max).toFixed(2)}%" title="${r.gain===null?"測定間隔が空いています":"獲得 "+o(r.gain)+" オーブ"}"></i>`).join("")}
+      </div>`:'<div class="empty-state"><p>5秒ごとの測定を開始しました。グラフは有効な2点から表示します。</p></div>'}
+      <small>記録 ${t.onlineSamples.length}/${TELEMETRY_LIMITS.onlineSamples}点。縦軸は対数表現で、測定できなかった区間は低い空白として表示します。</small>
+      ${rows.filter(r=>r.gain!==null).slice(-3).reverse().map(r=>`<small>${new Date(r.at).toLocaleTimeString("ja-JP")} · ${o(r.gain)} オーブ / 5秒</small>`).join("")}
+    </div>
+    <h3>オフライン精算履歴 · ${t.offlineReports.length}/10件</h3>
+    ${t.offlineReports.length?`<div class="kw-list">${[...t.offlineReports].reverse().map(r=>`<div class="kw-card telemetry-row">
+      <small>${new Date(r.at).toLocaleString("ja-JP")} · 離席 ${duration(r.seconds)}${r.effectiveSeconds>0?" · 旧版有効 "+duration(r.effectiveSeconds):" · ステージ停止"}</small>
+      <strong>BOOST獲得 ${duration(r.boostEarned)}</strong><small>${r.effectiveSeconds>0||A(r.orbs).cmp(0)>0?"旧版オーブ +"+orbDisplay(r.orbs):"ステージ獲得 0"} · 超過破棄 ${duration(r.boostDiscarded||0)}</small></div>`).join("")}</div>`:"<p class='tiny muted'>まだ記録がありません。10秒未満の離席でもBOOST獲得を精算し、通知・履歴だけ省略します。</p>"}
+    <h3>収束履歴 · ${t.convergences.length}/20件</h3>
+    ${t.convergences.length>=3?`<p class="tiny muted">直近収束の間隔 ${duration((t.convergences.at(-1).at-t.convergences.at(-2).at)/1000)} ／ 前回 ${duration((t.convergences.at(-2).at-t.convergences.at(-3).at)/1000)}（離席を含む経過時間）</p>`:""}
+    ${t.convergences.length?`<div class="kw-list">${[...t.convergences].reverse().map(r=>`<div class="kw-card telemetry-row">
+      <small>${new Date(r.at).toLocaleString("ja-JP")} · 収束 ${r.steps.toLocaleString("ja-JP")}段階</small>
+      <strong>+${f(r.reward,3)} 存在</strong></div>`).join("")}</div>`:"<p class='tiny muted'>まだ記録がありません。</p>"}
+    <p class="tiny muted">過去版に計測データがない期間はゼロとは扱わず、記録なしとして表示します。以前のセーブ値から架空の履歴を作成しません。</p>`;
+}
+function guideHTML(){
+  const chapters=[["はじまり","光に触れて最初の存在を生みます。最初の存在1は失われません。"]];
+  if(state.intro.complete){
+    chapters.push(["刹那","タップでオーブを獲得し、刹那を購入して次のタップを強くします。"]);
+    if(!state.time.unlocked)chapters.push(["？？？","所持オーブではなく、当周回に獲得したオーブの累計が1,000,000に達すると解放されます。強化に使っても累計は減りません。"]);
+    chapters.push(["収束","当周回の累計獲得オーブが条件に達したら任意に収束し、余剰存在を得ます。周回内の強化は基本的にリセットされ、存在と解放済みの機能は残ります。"]);
+    if(!engravingUnlocked(state))chapters.push(["？？？","初めての収束で解放されます。"]);
+  }
+  const u=readUXSnapshot();
+  if(u.time)chapters.push(["源","源を購入すると時間経過でオーブを生み出せます。節目では生産能力が上昇します。"],["時","六角形の方向を選択して残滓を集め、概念を認識します。方向と配分は残滓画面で確認できます。"]);
+  if(u.engraving)chapters.push(["刻印","余剰存在を使い、収束後も続く永続強化を取得します。便利機能は対応する刻印で解放します。"]);
+  if(u.bulk)chapters.push(["一括購入","刹那・源の一括ボタンで複数の強化を購入できます。対象と購入順を選択します。"]);
+  if(u.auto)chapters.push(["自動化","下部の自動化ボタンから解放した機能を設定します。"]);
+  if(u.universe)chapters.push(["宇宙","惑星を生み、観測し、獲得した資源で干渉します。"]);
+  if(u.life)chapters.push(["生命","新たな生命の段階を観測します。"]);
+  if(state.intro.complete)chapters.push(["BOOST","アプリを閉じている間はBOOSTだけが蓄積します。使用するとゲーム内時間が加速します。"]);
+  const next=guideSteps(compactMode?compactProjection(state):state,engravingUnlocked(state),G.convergenceQuote(state).steps>0);
+  return '<div class="kw-list"><section class="kw-card ux-next-steps" aria-label="次の一歩"><strong>次の一歩</strong>'+next.map(x=>'<div class="ux-next-step"><span><strong>'+esc(x.title)+'</strong><small>'+esc(x.description)+'</small></span><button type="button" data-ux-target="'+esc(x.target)+'" aria-label="'+esc(x.title)+'へ">開く</button></div>').join("")+'</section>'+chapters.map(([title,body])=>'<div class="kw-card"><strong>'+esc(title)+'</strong><p>'+esc(body)+'</p></div>').join("")+'</div>';
+}
+function settingsHTML(){
+  const labels=[["confirmEngravingPurchase","刻印の初回購入を確認","OFFならワンタップで取得"],["confirmEngravingUpgrade","刻印の追加強化を確認","OFFならワンタップで強化"],["confirmBoostUpgrade","BOOST強化を確認","OFFならワンタップで強化"],["confirmSourceBreakthrough","源の＋循環を確認","最大レベルから再開始する操作"],["confirmInterference","惑星への干渉を確認","衝突・移転・崩壊・安定化"],["confirmCoreFormation","コア形成を確認","資源消費を伴う操作"],["confirmSaveImport","セーブ読込前に確認","現在の進行を入れ替えるため初期ON推奨"],["confirmSaveRestore","履歴復元前に確認","過去の保存状態へ戻るため初期ON推奨"],["confirmBulkPurchase","一括購入前に確認","OFF：タップですぐ購入。ON：数量・費用を確認してから購入します"],["confirmMaxPurchase","MAX購入前に確認","初期OFF。ON：所持資源の90%以上を使うMAX購入を確認"],["compact","コンパクト表示","ほかの一覧の密度を調整"],["holdToBuy","長押しで連続購入","押している間だけ通常購入を繰り返します"],["hapticTap","操作時の振動","タップ・購入・節目・解放。対応端末のみ、初期OFF"],["feedbackSound","効果音","購入・節目・収束・解放。初期OFF"],["showResidueFeedback","残滓獲得演出","全ステージに獲得アイコンを表示。初期ON"],["reducedMotion","動きを減らす","発光・波紋・開閉演出を抑える"],["highContrast","読みやすい境界線","文字と境界のコントラストを調整"],["lowPower","省電力","背景アニメーションを停止"],["confirmConvergence","収束前に確認","収束で失われる内容を確認する"],["showOffline","復帰時に報告","オフラインの進行とBOOSTを表示"]];
+  const savePrefs=new Set(["confirmSaveImport","confirmSaveRestore","showOffline"]);
+  const visible=labels.filter(([id])=>!["confirmSourceBreakthrough","showResidueFeedback"].includes(id)||state.time.unlocked);
+  const group=(title,filter)=>`<h3 class="comfort-settings-heading">${title}</h3>`+visible.filter(([id])=>filter(id)).map(([id,name,desc])=>`<label class="kw-row"><span>${name}<small>${desc}</small></span><input type="checkbox" data-pref="${id}" ${state.settings[id]?"checked":""}></label>`).join("");
+  return `<p class="panel-intro">表示や購入時の確認方法を変更できます。</p>
+  ${group("購入・確認",id=>id.startsWith("confirm")&&!savePrefs.has(id))}
+  ${group("表示・操作",id=>!id.startsWith("confirm")&&!savePrefs.has(id))}
+  ${compactMode?`<label class="kw-row"><span>配色<small>進行を変えずに切り替えます</small></span><select class="input-select" data-compact-theme aria-label="配色"><option value="dark" ${compactTheme==="dark"?"selected":""}>ダーク（標準）</option><option value="light" ${compactTheme==="light"?"selected":""}>ライト（旧配色）</option></select></label>`:""}
+  <label class="kw-row">数値表記<select class="input-select" data-pref="notation"><option value="auto" ${state.settings.notation==="auto"?"selected":""}>標準（100万以降e）</option><option value="scientific" ${state.settings.notation==="scientific"?"selected":""}>指数 e（1.23e12）</option><option value="exponent" ${state.settings.notation==="exponent"?"selected":""}>指数 E（1.23E+12）</option><option value="zeros" ${state.settings.notation==="zeros"?"selected":""}>0の個数（10^12）</option></select></label>
+  ${group("保存・復帰",id=>savePrefs.has(id))}
+  <div class="kw-row"><span>通信<small>クラウド・課金は未接続</small></span><strong>${navigator.onLine?"オンライン":"オフライン"}</strong></div>
+  <button class="wide-button" data-organizer="backup">保存・バックアップ・完全リセット</button>
+  ${compactMode?"":'<button class="wide-button" data-organizer="lab">テストモード</button>'}
+  ${versionChoiceHTML()}
+  <a class="link-button" href="./privacy.html">プライバシー・データ保存について</a>
+  ${mode==="lab"?'<button class="wide-button" data-action="exit-test">通常プレイに戻る</button>':""}
+  <div class="kw-row"><span>バージョン</span><strong data-app-release>${APP_RELEASE}</strong></div>
+  ${window.Capacitor?"":'<button class="wide-button" data-action="check-update">最新版を確認・更新</button>'}
+  `;
+}
+function backupHTML(){
+  const bs=store.backups();
+  let protectedRows=[],archiveError="";
+  try{protectedRows=store.protectedBackups();}catch(error){archiveError=error.message;}
+  const backupDisabled=readOnly||storageUnavailable||store.blocked||!!archiveError;
+  return `<p class="panel-intro">この端末の自動保存＋3世代履歴。消去・故障に備え、JSONを外にも保存してください。クラウド同期ではありません。</p>
+  ${state.migration?`<div class="status-note">旧版から移行済み。オーブ・源・概念等を引継ぎ。星屑・旧永久強化・惑星ランク等は推測変換せず、旧版のセーブに保管しています。</div>`:""}
+  <div class="sub-grid"><button class="wide-button" data-action="export-save">JSONを書き出す</button><button class="wide-button" data-action="copy-save">文字列をコピー</button></div>
+  <button class="wide-button" data-action="snapshot">いまの履歴を保存</button>
+  <button class="wide-button" data-action="protect-save" ${backupDisabled?"disabled":""}>保護バックアップを作成</button>
+  <h3>保護バックアップ · 自動削除なし</h3>
+  ${archiveError?`<p class="status-note">${esc(archiveError)}</p>`:protectedRows.length?[...protectedRows].map((row,i)=>({row,i})).reverse().map(({row,i})=>{
+    let candidate;try{candidate=decode(row.raw,mode,compactMode);}catch(error){}
+    return `<div class="kw-card"><strong>${row.reason==="reset"?"リセット前":"手動"} · ${new Date(row.at).toLocaleString("ja-JP")}</strong>
+    ${candidate?`<small>累計獲得存在 ${existenceText(candidate.totalExistenceEarned)} · オーブ ${orbDisplay(candidate.orbs)}</small>`:"<small>破損・原本保護中</small>"}
+    <div class="sub-grid"><button class="wide-button" data-protected-export="${i}">JSON書出</button><button class="wide-button" data-protected-restore="${i}" ${!candidate||readOnly?"disabled":""}>復元する</button></div></div>`;
+  }).join(""):"<p>まだ保護バックアップはありません。</p>"}
+  <p class="tiny">自動保存履歴とは別管理です。端末の容量が不足した場合は操作を中止します。JSONを別の場所にも保管してください。</p>
+  <h3>完全リセット</h3>
+  <div class="kw-card"><strong>${mode==="lab"?"テストデータ":"通常データ"}を最初からやり直す</strong><small>全ステージ・強化・資産・統計・BOOST・設定が初期化されます。別モードとバックアップは保持します。</small>
+  <button class="wide-button" data-action="reset-game" ${backupDisabled?"disabled":""}>完全リセット</button></div>
+  <h3>データを読み込む</h3><input id="importFile" type="file" accept=".json,application/json,text/plain" aria-label="セーブJSONを選ぶ">
+  <textarea id="importText" aria-label="バックアップ文字列" placeholder="バックアップJSONを貼り付け">${esc(importDraft)}</textarea>
+  <button class="wide-button" data-action="import-save">内容を検証して読み込む</button>
+  <h3>保存履歴 · 候補を比較して選択</h3>
+  <div class="kw-card backup-comparison"><strong>現在の主セーブ</strong>
+  ${store.blocked?"<small>読み込み不可・原本保護中。仮の初期状態を比較対象にしません。</small>":
+    `<small>余剰存在 ${compactMode?formatShardAmount(state.surplusExistence):f(state.surplusExistence,3)} · オーブ ${orbDisplay(state.orbs)} · 収束 ${state.convergenceCount}回</small>
+    <small>源Lv合計 ${Object.values(state.sources).reduce((n,v)=>n+v.level,0).toLocaleString("ja-JP")} · 概念 ${Object.values(state.time.concepts).filter(v=>v>0).length}/77 · 惑星 ${state.universe.planets.length}個</small>`}
+  </div>
+  ${bs.length?bs.map((x,i)=>{
+    let candidate;
+    try{candidate=decode(x.raw,mode,compactMode);}catch(e){candidate=null;}
+    return `<div class="kw-card backup-comparison">
+      <div class="card-top"><strong>履歴 ${i+1} · ${new Date(x.at).toLocaleString("ja-JP")}</strong>
+        <span class="badge ${candidate?"confirmed":"pending"}">${candidate?"検証済":"破損"}</span></div>
+      ${candidate?`<small>余剰存在 ${compactMode?formatShardAmount(candidate.surplusExistence):f(candidate.surplusExistence,3)} · オーブ ${orbDisplay(candidate.orbs)} · 収束 ${candidate.convergenceCount}回</small>
+      <small>源Lv合計 ${Object.values(candidate.sources).reduce((n,v)=>n+v.level,0).toLocaleString("ja-JP")} · 概念 ${Object.values(candidate.time.concepts).filter(v=>v>0).length}/77 · 惑星 ${candidate.universe.planets.length}個</small>
+      <small>保存世代 ${candidate.revision} · データ形式 ${candidate.schemaVersion}</small>`:
+      "<small>この履歴は検証に失敗しました。復元対象にはできません。元データは変更しません。</small>"}
+      <button class="wide-button" data-restore="${i}" ${candidate?"":"disabled"}>この履歴を選択して復元</button>
+    </div>`;
+  }).join(""):"<p>まだ履歴はありません。</p>"}
+  <button class="wide-button" data-action="export-legacy">退避した旧データを書き出す</button>
+  ${store.blocked?'<div class="status-note">主セーブは保護中です。空の状態を通常のバックアップとして出力しません。復元を選択する前に、元データをファイルに保存してください。</div><button class="wide-button" data-action="export-corrupt">保護中の主セーブをそのまま救出（復旧用）</button>':""}
+  <p class="tiny">旧セーブキーは削除しません。別URL・別ドメインへはJSONによる移行が必要です。</p>`;
+}
+function specHTML(){
+  return `<p class="panel-intro">引き継ぎ資料を基準に反映。「設計で確定」と「この版で動く」は別です。</p>
+  <div class="kw-card"><strong>今回、実装した核</strong><p>序章・最初の存在1 / オーブ分離 / 任意収束 / 親子タブ / 30源と21節目 / NEXTとMAX / 残滓の個別保管・10個形成 / 共通？？？の全77抽選 / BOOST独立蓄積 / 保存保護。</p></div>
+  <h3>要確認・未適用</h3>${CONTENT.pending.map(x=>`<details data-preserve="${x.id}"><summary>${x.name} <span class="badge pending" style="margin-left:auto">要確認</span></summary><p>${x.description}</p></details>`).join("")}
+  <h3>惑星15ステータス</h3>${CONTENT.stats.map(x=>`<div class="kw-row"><span>${x.name}<small>${x.description}<br>未定：${x.pending}</small></span><span class="badge ${x.status==="確定"?"confirmed":"pending"}">${x.status}</span></div>`).join("")}
+  <a class="link-button" href="./docs/implementation.html">今回の反映・保留一覧</a><button class="wide-button" data-organizer="proposals">Ver.3.5の数値・効果試案を見る</button>
+  <h3>Ver.3.3での購入支援</h3><div class="kw-card"><strong>リアルタイム購入表示</strong><p>購入可能・不足額・所要時間を自動更新。購入可能のみ表示／長押し連続購入は操作補助であり、自動購入やマクロの解放ではありません。</p><small>源の仮の秒間生産係数を0.02から0.4へ調整。正式仕様ではありません。</small></div>
+  <p class="tiny">源・42資源の表示名は暫定。77概念と42資源の基本効果は確定ルールで計算し、未実装の現象や源特殊効果には仮倍率を付けていません。</p>`;
+}
+function proposalsHTML(){
+  // Do not spoil undiscovered materials, principles, or stats in normal play.
+  if(mode!=="lab")return `<p class="panel-intro">過去の研究候補を保存しています。現在は77概念と42資源の基本効果を通常プレイへ反映済みです。</p><div class="kw-card"><strong>研究した方向</strong><p>1. 価格と生産の回収時間を調整する。2. 資源は共通の成長と個性を両立させる。3. 自動化は《刻印》で段階的に解放する。</p><p class="tiny">未発見の名前・属性をここで公開しないため、具体的な候補表は検証モードにだけ表示します。</p><a class="link-button" href="./?lab=1">別セーブで研究候補を確認・試用する</a></div>`;
+  const enabled=G.trialEnabled(state),p=G.planet(state);
+  const exampleValue=id=>p?Math.min(10000,Number(p.stats[id]||0)):100;
+  return `<p class="panel-intro">他ゲームの研究を基にした<strong>未採用の候補</strong>です。「設計確定」「現在の通常プレイへの適用」とは異なります。現在の未知効果は引き続き？？？です。</p>
+  <div class="status-note">確定：質量は獲得個数、圧力は崩壊報酬、安定は残留率、星齢は経過時間。資源受取A/B・破壊/崩壊関係は要確認のままです。</div>
+  <div class="kw-card"><strong>別セーブで効果を試す</strong><p class="tiny">42資源の「質量＋個性」投入、活動と重力の自然成長、解放済みR2・熱系資源の出現重みを実験できます。未実装イベントの候補は数値プレビューのみです。</p>
+  ${mode==="lab"?`<button class="wide-button" data-action="toggle-trial">${enabled?"候補効果を停止":"候補効果を検証開始"}（通常セーブには影響なし）</button><small>現在：${enabled?"候補の追加効果を適用中":"候補の追加効果は停止中"}。停止後も、試験で投入した資源・成長したステータスは別セーブに残ります。</small>`:'<a class="link-button" href="./?lab=1">検証用の別セーブを開く</a>'}</div>
+  <h3>惑星ステータス：7項目の効果候補</h3>
+  ${PLANET_EFFECT_PROPOSALS.map(x=>`<details class="proposal-item" data-preserve="trial-${x.id}"><summary>${esc(x.name)} <span class="badge pending">${esc(x.status)}</span></summary><p>${esc(x.summary)}</p><strong>${esc(x.formula)}</strong><p class="tiny">${esc(x.risk)}</p>${mode==="lab"?`<small>現在値 ${f(p?.stats[x.id]||0)} → 候補係数 ${trialPreview(x.id,exampleValue(x.id)).toFixed(3)}×（比較値）</small>`:''}</details>`).join("")}
+  <h3>資源42種類：質量と個性の検証候補</h3><p class="tiny">すべて質量+1（既存試験値）。各資源に個別特性を追加する候補で、名前は引き継ぎ資料の仮名です。</p>
+  ${[1,2,3,4,5,6].map(rank=>{const arr=CONTENT.resources.filter(r=>r.rank===rank);return `<details class="proposal-item" data-preserve="rank-${rank}"><summary>Rank ${rank} · ${arr.length}種類 <span class="badge">暫定</span></summary>${arr.map(r=>{const sp=resourcePrototype(r);return `<div class="proposal-line"><strong>${esc(r.name)}</strong><small>${esc(sp?.description||"候補未作成")}</small></div>`;}).join("")}</details>`;}).join("")}
+  <h3>《源》30種：21節目の中で7枠を配置する候補</h3><p class="tiny">共通節目21個は確定。下記の7枠配置・値は暫定で、本編へは未適用です。源の自動購入等は《刻印》の領分に残します。</p>
+  <details class="proposal-item" data-preserve="sources-all"><summary>30種の候補配置を見る <span class="badge">21節目は維持</span></summary>${CONTENT.sources.map(x=>`<details class="proposal-item" data-preserve="src-${x.id}"><summary>${esc(x.name)} <small>仮名</small></summary><p class="tiny">${esc(x.role)}</p>${proposedSourceSlots(x).map(sl=>`<div class="proposal-line"><small>Lv.${sl.level.toLocaleString("ja-JP")} · ${esc(sl.kind)}</small><span>${esc(sl.description)}</span></div>`).join("")}</details>`).join("")}</details>
+  <h3>《時》12概念の小規模な効果候補</h3><p class="tiny">この欄は旧研究案です。現行の77概念効果は別の確定ルール表を使用しており、旧案を二重適用しません。</p>
+  <details class="proposal-item" data-preserve="concept-drafts"><summary>最初の12概念の候補一覧 <span class="badge">未採用</span></summary>${FIRST_CONCEPT_PROPOSALS.map(x=>`<div class="proposal-line"><strong>${esc(x.name)}</strong><span>${esc(x.idea)}<br><small>${esc(x.trial)}／注意：${esc(x.risk)}</small></span></div>`).join("")}</details>
+  <h3>BOOST：5強化の暫定比較</h3><div class="kw-card"><p>初回コスト ${duration(PROPOSED.boost.initialCostSeconds)}、次回以降×${PROPOSED.boost.nextCostGrowth}。上限・増加量は全て試案で、通常プレイの既定値は変更しません。</p><small>報酬効率 +4ポイント/段階（最大86%）・対象時間 +10分/段階（最大6時間）・基本獲得 +12%/段階・オフライン獲得 +10%/段階・容量 +20分/段階（最大6時間）。</small></div>
+  <h3>未決定・保留のまま残すもの</h3><div class="kw-card"><p>惑星の部分破壊・高度干渉、生命の詳細育成、源の通常特殊効果、刻印の購入・装備、BOOST強化の個別費用。既に採用した77概念・42資源・受取B方式は再び未決定扱いにしません。</p><small>これらは効果・倍率を一律で埋めず、試案があってもゲーム正式仕様にはしません。</small></div>
+  <a class="link-button" href="./RESEARCH_V35.md">参照作品・検証根拠（Markdown原文）</a>`;
+}
+const priceLabParams={momentId:CONTENT.moment[0].id,profile:"current",durationSeconds:300,tapsPerSecond:5,levelOverride:null,factorOverride:null};
+let priceLabReport=null,priceLabComparisons=null;
+function priceLabHTML(){
+ if(mode!=="lab")return '<p class="tiny">価格比較は通常セーブに影響しない検証モードでのみ利用できます。</p><a href="./?lab=1" class="link-button">検証モードで開く</a>';
+ const p=priceLabParams;
+ const levels=[["current","現在の検証セーブ"],["early","序盤の仮条件"],["middle","中盤の仮条件"],["late","後半の仮条件"]];
+ const priceOptions=[["300","5分"],["1800","30分"],["7200","2時間"]];
+ const rates=[2,5,10];
+ const report=priceLabReport;
+ return `<div class="price-lab">
+  <p class="status-note">購入価格の試験値を比較します。計算は元セーブの複製だけに対して実行し、既存の価格や残高、セーブは変更しません。候補は正式採用ではありません。</p>
+  <label>対象の刹那 <select data-price-lab="momentId">${CONTENT.moment.map(x=>`<option value="${x.id}" ${p.momentId===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>
+  <div class="price-lab-fields">
+  <label>育成条件 <select data-price-lab="profile">${levels.map(([v,label])=>`<option value="${v}" ${p.profile===v?"selected":""}>${label}</option>`).join("")}</select></label>
+  <label>評価する時間 <select data-price-lab="durationSeconds">${priceOptions.map(([v,label])=>`<option value="${v}" ${p.durationSeconds===Number(v)?"selected":""}>${label}</option>`).join("")}</select></label>
+  <label>想定手動タップ <select data-price-lab="tapsPerSecond">${rates.map(v=>`<option value="${v}" ${p.tapsPerSecond===v?"selected":""}>${v}回/秒</option>`).join("")}</select></label>
+  <label>検証Lv（空欄=条件のLv） <input type="number" data-price-lab="levelOverride" min="0" max="1000000" step="1" value="${p.levelOverride??""}" placeholder="自動"></label>
+  </div>
+  <label>追加の価格倍率（0.01〜1000、任意） <input type="number" data-price-lab="factorOverride" min="0.01" max="1000" step="any" value="${p.factorOverride??""}" placeholder="例：1.25"></label>
+  <button type="button" class="wide-button" data-action="run-price-lab">価格と回収時間を試算</button>
+  <button type="button" class="wide-button" data-action="run-price-lab-compare">序盤・中盤・後半を比較</button>
+  ${report||priceLabComparisons?'<button type="button" class="wide-button" data-action="export-price-lab">試算結果をJSONで書き出す</button>':""}
+  ${priceLabComparisons? `<div class="price-lab-results"><p>3条件の参考比較（試験値）</p><table class="price-lab-table"><thead><tr><th>条件</th><th>増加量/秒</th><th>試験価格の回収時間</th></tr></thead><tbody>${priceLabComparisons.map(r=>`<tr><td>${esc(({early:"序盤",middle:"中盤",late:"後半"})[r.profile])}</td><td>${r.maxed?"Lv上限":o(r.deltaPerSecond)}</td><td>${r.priceCandidates?.find(c=>c.factor===1)?.recoverSeconds==null?"算出不可":shortDuration(r.priceCandidates.find(c=>c.factor===1).recoverSeconds)}</td></tr>`).join("")}</tbody></table><p class="tiny">各条件の強化Lvや源の状態は試験用の代表条件です。</p></div>`:""}
+  ${report?`<div class="price-lab-results">
+  <p><b>検証対象:</b> ${esc(CONTENT.moment.find(x=>x.id===report.momentId)?.name)} Lv.${report.level} → Lv.${report.level+1}</p>
+  ${report.maxed?"<p>Lv上限に到達しているため比較できません。</p>":`<p>現行試験価格：${o(report.trialCost,"ceil")} オーブ</p>
+  <p>評価期間内の想定獲得量：購入前 ${o(report.before)} → 購入後 ${o(report.after)}</p>
+  <p>推定増加量：+${o(report.delta)} / ${duration(report.durationSeconds)}（約+${o(report.deltaPerSecond)}/秒）</p>
+  <table class="price-lab-table"><thead><tr><th>倍率</th><th>購入費用</th><th>試験価格との差</th><th>回収時間</th></tr></thead>
+  <tbody>${report.priceCandidates.map(c=>`<tr><td>×${c.factor}</td><td>${o(c.price,"ceil")}</td><td>${c.trialPriceDifferencePercent>0?"+":""}${c.trialPriceDifferencePercent.toFixed(1)}%</td><td>${c.recoverSeconds===null?"算出不可":shortDuration(c.recoverSeconds)}</td></tr>`).join("")}</tbody></table>`}
+  <p class="tiny">計算対象：${report.includedEffects.map(esc).join("・")}</p><p class="tiny">未計算：${report.excludedEffects.map(esc).join("・")}</p><p class="tiny">試算モデル：${esc(report.modelVersion)}</p><p class="tiny">${esc(report.disclaimer)}</p>
+  </div>`:"<p class='tiny'>条件を選び、試算を実行してください。</p>"}
+  <p class="tiny">手動は「一定頻度×基本タップ量」の近似です。連続コンボ・確率抽選・奇跡などはこの試算では完全再現しません。試算不能な項目は「算出不可」と表示します。</p>
+  </div>`;
+}
+
+function labHTML(){
+  if(mode!=="lab")return '<div class="status-note">通常プレイとは別の保存データで試遊できます。初回は通常データのコピー（未保存なら新規）で開始します。テスト中の進行・追加資源は通常プレイに反映されません。</div><button class="wide-button" data-action="enter-test">テストモードを開始</button><small>テストを最初から行う場合は、テストモード内の完全リセットを利用してください。</small>';
+  const actions=[["orbs","オーブ +1兆"],["existence","余剰存在 +10"],["sourceMax","源01をLv.100万"],["directions","6方向を検証解放"],["concept","衝突の残滓 +10"],["common","共通？？？ +100"],["world","世界時間を1秒へ"],["observe","観測名・刻印比較を解放"],["resources","全42資源 +100"],["mass","選択惑星を質量100に"],["collapse","崩壊イベントを検証"],["life","生命タブを表示"],["boost","BOOSTを満タン"],["offline","8時間オフラインを検証"]];
+  return `<div class="status-note">独立した検証セーブです。仮の確率・受取方式・コスト・解放を試せます。ここでの達成は通常セーブに反映しません。</div><button class="wide-button" data-organizer="proposals">研究した候補効果の確認・有効化</button>
+  <div class="kw-card"><strong>テストモード専用の資源追加</strong>
+  <label class="kw-row"><span>追加する数量<small>例：1e1000000（オーブ）／10（存在）</small></span><input id="testGrantAmount" class="input-select" type="text" inputmode="text" autocomplete="off" maxlength="48" value="${esc(testGrantDraft)}" aria-label="テスト追加数量"></label>
+  <div class="sub-grid"><button class="wide-button" data-action="test-grant-orbs">オーブ追加</button><button class="wide-button" data-action="test-grant-existence">存在追加</button></div>
+  <small>オーブは1e2000000まで、存在は1e6までの正の値を1回に追加できます。存在は累計獲得にも反映します。</small></div>
+  <button class="wide-button" data-organizer="backup">テストデータの保存・完全リセット</button>
+  <button type="button" class="wide-button" data-organizer="priceLab">刹那の価格シミュレーター</button><div class="row-grid">${actions.map(([id,t])=>`<button class="wide-button" data-lab="${id}">${t}</button>`).join("")}</div><p class="tiny">崩壊前に「宇宙 → 資源」でA/Bを選択。圧力10単位で×1.1は検証用の仮式。安定の残留対象は未決定なので、破壊処理には適用していません。</p>
+  <button class="wide-button" data-action="exit-test">通常プレイに戻る</button>`;
+}
+
+function commonInfoHTML(){
+  const timeSpeed=state.boost.active&&state.boost.seconds>0?G.boostTimeMultiplier(state):1;
+  return '<section class="common-info-detail" aria-label="全ステージ共通情報の詳細">' +
+    '<p class="panel-intro">存在と時間の流れを確認できます。</p>' +
+    '<div class="kw-card"><span>存在</span><strong>'+esc(compactMode?splitExistenceShards(G.existence(state)).whole:formatExistenceHudDisplay(G.existence(state)))+'</strong></div>' +
+    '<div class="kw-card"><span>時間の経過速度</span><strong>×'+esc(timeSpeed)+'</strong><small>BOOST使用中は時間が加速します。</small></div>' +
+    '<div class="shared-management-links"><button type="button" data-action="open-automation">自動化一覧</button><button type="button" data-organizer="statistics">統計</button><button type="button" data-organizer="boost">BOOST</button><button type="button" data-organizer="settings">設定</button></div>' +
+    '<button type="button" class="wide-button" data-action="return-stage-panel">ステージ操作に戻る</button></section>';
+}
+/** Presentation-only filtering; never edits or deletes historical saved events. */
+function chronicleHTML(){
+  const names=Object.fromEntries(engravingCatalogue().map(x=>[x.id,x.name]));
+  const entries=[...state.events].reverse().map(e=>{
+    const raw=String(e.text??"");
+    if(mode!=="lab" && /【検証】|試験強化|暫定バランス|実装状態|未実装|原文照合|仕様が未決定/.test(raw))return null;
+    const compactReward=compactMode&&raw.match(/^収束：存在 \+((?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)$/i);
+    let formattedReward=null;if(compactReward){try{formattedReward="収束：+"+formatShardAmount(compactReward[1]);}catch{}}
+    const text=formattedReward??(raw.startsWith("Ver.3.1へ安全に移行")?"以前の進行データを引き継ぎました。":raw.replace(/ENG-\d{2}/g,id=>names[id]||"刻印"));
+    return {...e,text};
+  }).filter(Boolean);
+  if(!entries.length)return '<div class="empty-state"><p>まだ出来事は記録されていません。</p></div>';
+  return '<div class="kw-list">'+entries.map(e=>`<div class="kw-row"><span>${esc(e.text)}<small>${new Date(e.at).toLocaleString("ja-JP")}</small></span></div>`).join("")+"</div>";
+}
+function renderPanel(force=false){
+  if(sheetState==="closed")return;
+  if(currentStage==="existence"&&currentSub==="sources"&&!state.time.unlocked){currentSub="moment";force=true;}
+  const now=Date.now();
+  if(infoPanelOpen){
+    if(!force&&(now-lastPanelRender<1700||now-lastInteraction<700))return;
+    lastPanelRender=now;
+    $("childTabStrip").hidden=true;
+    $("childTabs").hidden=true;
+    $("sheet").classList.remove("automation-compact");
+    $("sheetHeading").textContent="共通情報";
+    $("purchaseToolbar").hidden=true;
+    $("purchaseCycle").hidden=true;
+    const body=$("sheetBody");
+    body.innerHTML=commonInfoHTML();
+    body.dataset.sub="commonInfo";
+    return;
+  }
+  $("childTabStrip").hidden=false;
+  $("childTabStrip").classList.toggle("is-existence",currentStage==="existence");
+  $("sheet").classList.toggle("automation-compact",currentStage==="automation");
+  $("childTabs").hidden=false;
+  // Currency/affordability is patched on the existing buttons every UI tick.
+  // Do not rebuild the purchase cards while earning resources or holding a finger.
+  if(!force&&(holdPurchase||currentSub==="proposals"||currentStage==="existence"&&(compactMode?["moment","sources","engraving"]:["moment","sources"]).includes(currentSub)))return;
+  if(!force&&(now-lastPanelRender<1700||now-lastInteraction<700||$("sheetBody").contains(document.activeElement)&&document.activeElement.matches("input,textarea,select")))return;
+  lastPanelRender=now;
+  const stage=CONTENT.stages.find(x=>x.id===currentStage);
+  const children=currentStage==="organizer"?organizerItems:currentStage==="automation"?["auto-existence","auto-time","auto-universe","auto-life"]:currentStage==="time"?["flow","concepts","miracles"]:stage.children.filter(id=>id!=="sources"||state.time.unlocked);
+  const visibleChildLabel=id=>currentStage==="automation"&&!availableStages().some(stage=>stage.id===id.slice(5))?"？？？":childLabel(id);
+  patchHTML($("childTabs"),children.map(id=>`<button data-child="${id}" class="${currentSub===id?"active":""}" aria-pressed="${currentSub===id}">${esc(visibleChildLabel(id))}</button>`).join(""));
+  $("sheetHeading").textContent=currentStage==="automation"?"自動化":(currentStage==="organizer"?"管理":"強化")+" / "+childLabel(currentSub);
+  if(compactMode&&currentStage==="existence"&&compactKind(currentSub)){refreshCompactPanel(true);return;}
+  if(compactMode&&currentStage==="automation"&&currentSub==="auto-existence"){
+    $("purchaseToolbar").hidden=true;$("purchaseCycle").hidden=true;$("bulkScopeButton").hidden=true;
+    patchCompactAutomation($("sheetBody"),state,readOnly||store.blocked);
+    return;
+  }
+  $("bulkScopeButton").hidden=compactMode;
+  $("purchaseToolbar").hidden=currentStage!=="existence"||!["moment","sources"].includes(currentSub);
+  const bulkAllowed=state.engraving.owned.includes("ENG-05");
+  const bulkButton=$("bulkBuyButton");
+  if(bulkButton){
+    bulkButton.disabled=!bulkAllowed||readOnly||store.blocked;
+    bulkButton.title=bulkAllowed?"現在のタブを一括購入":"刻印「一括解放」を取得すると利用できます";
+    bulkButton.setAttribute("aria-label",bulkButton.title);
+  }
+  for(const id of ["bulkScopeButton","bulkOrderButton"]){
+    const control=$(id);
+    if(control)control.disabled=!bulkAllowed||readOnly||store.blocked;
+  }
+  const cycle=$("purchaseCycle");
+  const buyTabs=currentStage==="existence"&&["moment","sources"].includes(currentSub);
+  cycle.hidden=!buyTabs;
+  cycle.textContent=({"1":"×1","10":"×10","NEXT":"NEXT","MAX":"MAX"})[state.purchaseMode];
+  cycle.setAttribute("aria-label",`購入数 ${cycle.textContent}。タップで切替`);
+  const order=$("bulkOrderButton");
+  const orderLabels={
+    cheap:["安い順","次の1Lvの価格が安い順で一括購入"],
+    grade:["上位順","今買える最高グレード順で一括購入（価格順ではありません）"],
+    efficient:["効率順","次の1Lvの効果増加量／価格で一括購入"],
+    auto:["自動順","自律最適化の取得後は効率優先、それ以前は安い順で一括購入"]
+  };
+  const [shortOrder,fullOrder]=orderLabels[state.settings.bulkOrder]||orderLabels.cheap;
+  order.textContent=shortOrder;order.title=fullOrder;order.setAttribute("aria-label",fullOrder);
+  const scope=$("bulkScopeButton");if(scope){scope.textContent=bulkScope==="all"?"全件":"表示中";scope.title=bulkScope==="all"?"全件を対象に一括購入":"表示中を対象に一括購入";scope.setAttribute("aria-label",scope.title);}
+  const body=$("sheetBody"),top=body.scrollTop,details=[...body.querySelectorAll("details[open][data-preserve]")].map(x=>x.dataset.preserve);
+  const map={moment:momentHTML,sources:sourcesHTML,engraving:engravingHTML,flow:flowHTML,concepts:conceptHTML,miracles:miraclesHTML,
+    planets:planetHTML,resources:resourcesHTML,observations:observationsHTML,
+    life:()=>'<div class="empty-state"><div class="glyph">◌</div><p>未知の変化から、生命を認識する。</p><p>まだ生命を観測できません。</p></div>',
+    boost:boostHTML,achievements:achievementHTML,statistics:statisticsHTML,settings:settingsHTML,backup:backupHTML,spec:specHTML,proposals:proposalsHTML,lab:labHTML,priceLab:priceLabHTML,guide:guideHTML,
+    chronicle:chronicleHTML,
+    "auto-existence":automationHTML,"auto-time":automationHTML,"auto-universe":automationHTML,"auto-life":automationHTML,
+    collection:()=>conceptHTML()};
+  body.innerHTML=(map[currentSub]||guideHTML)();
+
+  body.querySelectorAll("details[data-preserve]").forEach(x=>x.open=details.includes(x.dataset.preserve));
+  body.scrollTop=force&&body.dataset.sub!==currentSub?0:top;body.dataset.sub=currentSub;
+  refreshMomentVisibility();
+}
+function refreshCompactPanel(force=false){
+  if(!state||infoPanelOpen||sheetState==="closed"||currentStage!=="existence")return;
+  const kind=compactKind(currentSub);if(!kind)return;
+  const c=compactState(state),blocked=readOnly||store.blocked,locked=kind==="engraving"&&!c.engravingUnlocked;
+  $("purchaseToolbar").hidden=locked;$("purchaseCycle").hidden=locked;$("bulkScopeButton").hidden=true;
+  $("purchaseCycle").textContent=({"1":"×1","10":"×10","NEXT":"NEXT","MAX":"MAX"})[state.purchaseMode];
+  $("purchaseCycle").setAttribute("aria-label","購入数 "+$("purchaseCycle").textContent+"。タップで切替");
+  const bulk=Compact.own(c,"bulk"),order=c.settings.priority[kind];
+  $("bulkBuyButton").disabled=blocked||!bulk||bulkPurchasePending;
+  $("bulkBuyButton").title=bulk?"このタブの購入可能な強化を一括購入":"一括購入の刻印で解放";
+  $("bulkOrderButton").disabled=blocked;
+  $("bulkOrderButton").textContent=order==="cheap"?"安い順":"上位順";
+  $("bulkOrderButton").title=order==="cheap"?"安い順":"高グレード順";
+  const body=$("sheetBody"),p=patchCompactCards(body,state,kind,blocked,force,c);
+  body.dataset.sub=currentSub;
+  const summary="購入可 "+p.ready+" / "+p.total;
+  if($("purchaseLiveSummary").textContent!==summary)$("purchaseLiveSummary").textContent=summary;
+}
+async function compactPurchase(kind,id){
+  if(!compactMode||readOnly||store.blocked||confirmedAction||infoPanelOpen||currentStage!=="existence"||kind!==compactKind(currentSub))return;
+  checkpoint();const m=state.purchaseMode,q=G.compactQuote(state,kind,id,m);
+  if(!q.enabled)return toast("購入できません");
+  const wallet=kind==="engraving"?state.surplusExistence:state.orbs;
+  const confirmation=q.breakthrough&&state.settings.confirmSourceBreakthrough||kind==="engraving"&&(q.level===0?state.settings.confirmEngravingPurchase:state.settings.confirmEngravingUpgrade)||m==="MAX"&&state.settings.confirmMaxPurchase&&A(q.cost).cmp(A(wallet).mul(.9))>=0;
   if(confirmation){
     const cost=compactCostLabel(kind,q.cost,state.settings.notation);
     if(!await ask(q.breakthrough?"源の突破":"購入確認",q.name+" / "+q.count.toLocaleString("ja-JP")+" Lv / 費用 "+cost,"購入する"))return;
