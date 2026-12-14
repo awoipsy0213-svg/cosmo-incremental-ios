@@ -677,3 +677,4 @@ body:is(.low-power,.reduced-motion) #compactOrbHud #compactIncome{animation:none
 @media(prefers-reduced-motion:reduce){#compactOrbHud #compactIncome{animation:none}}
 body.compact-campaign.has-common-info[data-ui-stage="existence"] :is(.world-header,.world-matrix,.matrix-spark){display:none!important}
 body.compact-campaign[data-ui-stage="existence"] #touchField[data-ux-feedback="milestone"] #uxPulse::after{border-color:#a6ddff}
+body.compact-campaign.has-common-info[data-ui-stage="existence"] #touchField.cosmic-scene::before{display:none!important}

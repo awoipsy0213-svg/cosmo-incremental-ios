@@ -46,11 +46,11 @@ export function patchCompactCards(root,s,kind,blocked=false,_force=false,decoded
   const top=root.dataset.compactSignature?.startsWith(kind+":")?root.scrollTop:0;
   root.innerHTML='<div class="compact-campaign-list" data-compact-list>'+(
    kind==="engraving"&&c.engravingUnlocked?
-    (cards.filter(x=>x.fresh).map(x=>markup(x,kind)).join("")+
+    (
       [["growth","数値強化"],["feature","機能解放"]].map(([type,label])=>{
        const items=cards.filter(x=>!x.fresh&&C.E[x.i][3]===type);
        return items.length?'<div class="compact-campaign-section">'+label+'</div>'+items.map(x=>markup(x,kind)).join(""):"";
-      }).join("")):
+      }).join("")+cards.filter(x=>x.fresh).map(x=>markup(x,kind)).join("")):
      cards.map(x=>markup(x,kind)).join(""))+
     (!cards.length?'<div class="automation-empty">'+(kind==="engraving"?"初回収束で解放":"未解放")+'</div>':"")+'</div>';
   root.dataset.compactSignature=signature;root.scrollTop=top;
