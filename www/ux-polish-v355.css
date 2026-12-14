@@ -333,38 +333,9 @@ body.compact-campaign.compact-light #sheetBody .compact-campaign-buy:not(:disabl
 body.compact-campaign.compact-light #sheetBody .compact-campaign-buy:not(:disabled) :is(strong,small){color:#fff}
 body.compact-campaign.compact-light #sheetBody .compact-campaign-buy:disabled{background:#e5e6ef;color:#56617d;opacity:1}
 
-/* v3.60 / DEC-016 — one stage-local wallet; presentation only. */
-#compactShardWallet[hidden]{display:none!important}
-body.compact-campaign .compact-shard-wallet{
- --wallet-bg:#1b2942;--wallet-edge:#64799e;--wallet-text:#f1f5ff;
- --wallet-dim:#bdcce8;--wallet-shard:#d0bfff;--wallet-track:#384663;--wallet-fill:#b9a4ff;
- box-sizing:border-box;width:100%;height:62px;min-height:62px;max-height:62px;
- display:grid;grid-template-rows:minmax(0,1fr) 4px;gap:5px;
- padding:6px 8px;margin:0 0 4px;border:1px solid var(--wallet-edge);border-radius:9px;
- background:var(--wallet-bg);color:var(--wallet-text);font-variant-numeric:tabular-nums;text-align:left;
-}
-body.compact-campaign.compact-light .compact-shard-wallet{
- --wallet-bg:#f7f5ff;--wallet-edge:#a7a2ca;--wallet-text:#303f75;
- --wallet-dim:#545c7e;--wallet-shard:#6350ad;--wallet-track:#e1ddf0;--wallet-fill:#8066c8;
-}
-body.compact-campaign.high-contrast .compact-shard-wallet{border-color:currentColor}
-.compact-shard-values{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:6px;align-items:center;min-width:0}
-.compact-shard-part{display:flex;align-items:center;gap:5px;min-width:0;height:36px}
-.compact-shard-part+.compact-shard-part{border-left:1px solid var(--wallet-edge);padding-left:6px}
-.compact-shard-copy{display:grid;min-width:0;flex:1;gap:1px;align-content:center}
-.compact-shard-copy small{color:var(--wallet-dim);font-size:10px;line-height:11px;white-space:nowrap}
-.compact-shard-copy strong{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--wallet-text);font-size:clamp(13px,4vw,17px);line-height:20px;letter-spacing:-.025em}
-.compact-shard-number{display:flex;gap:3px;align-items:baseline;min-width:0}
-.compact-shard-number strong{color:var(--wallet-shard)}
-.compact-shard-number small{font-size:9px;flex:none}
 .compact-resource-glyph{display:inline-block;flex:none;width:1em;height:1em;box-sizing:border-box;vertical-align:-.1em}
 .compact-resource-glyph.existence{border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff 5%,#d8ecff 24%,#7d9ceb 55%,#3f5899 90%);border:1px solid #91addb}
 .compact-resource-glyph.shard{clip-path:polygon(50% 0,100% 38%,50% 100%,0 38%);background:linear-gradient(115deg,#f2eaff 0 45%,#aa90ec 46% 72%,#7054b9 73%)}
-.compact-shard-part>.compact-resource-glyph{width:18px;height:18px}
-.compact-shard-part>.compact-resource-glyph.shard{width:14px;height:19px}
-.compact-shard-track{height:4px;border-radius:3px;background:var(--wallet-track);overflow:hidden}
-.compact-shard-track i{display:block;height:100%;width:0;background:var(--wallet-fill);border-radius:3px}
-.compact-shard-track[data-available="false"]{opacity:.5}
 .compact-resource-sr{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap}
 body.compact-campaign .compact-resource-amount{display:flex!important;align-items:center;justify-content:center;gap:2px;min-width:0;max-width:100%;white-space:nowrap!important}
 .compact-amount-segment{display:inline-flex;align-items:center;gap:1px;min-width:0}
@@ -372,7 +343,6 @@ body.compact-campaign .compact-resource-amount{display:flex!important;align-item
 body.compact-campaign #sheetBody .compact-campaign-buy [data-c-cost].compact-resource-amount{font-size:11px;letter-spacing:-.025em}
 body.compact-campaign #sheetBody .compact-campaign-buy .compact-resource-glyph{width:9px;height:9px}
 body.compact-campaign .converge-main-reward [data-main-convergence-reward].compact-resource-amount{justify-content:flex-start}
-@media(max-width:340px){.compact-shard-wallet{padding-inline:5px!important}.compact-shard-values{gap:4px}.compact-shard-part{gap:3px}.compact-shard-part+.compact-shard-part{padding-left:4px}.compact-shard-number{gap:2px}.compact-shard-part>.compact-resource-glyph{width:15px;height:15px}.compact-shard-part>.compact-resource-glyph.shard{width:12px;height:16px}}
 
 /* v3.61: clearer upgrade semantics and consistent resource identity. */
 .compact-shared-existence{display:none}
@@ -662,35 +632,6 @@ body.compact-campaign:is(.low-power, .reduced-motion) :is(#uxGrowthAura, .matrix
   }
 }
 
-/* Keep the crystal in view alongside the HUD while the purchase sheet is open. */
-@media (orientation: portrait) and (max-width: 620px) {
-  body.compact-campaign.sheet-open.has-common-info[data-ui-stage="existence"] .world-header {
-    left: 8px;
-    width: min(56%, 278px);
-    transform: none;
-  }
-  body.compact-campaign.sheet-open[data-ui-stage="existence"] .matrix-hero {
-    left: 57%;
-    --matrix-core-size: clamp(60px, 20vw, 100px);
-  }
-  body.compact-campaign.sheet-open[data-ui-stage="existence"] .matrix-hero-orbit {
-    width: min(35vw, 160px);
-  }
-  body.compact-campaign.sheet-open[data-ui-stage="existence"] .matrix-hero-orbit.second {
-    width: min(31vw, 140px);
-  }
-  body.compact-campaign.sheet-open[data-ui-stage="existence"] .matrix-hero-base {
-    width: min(33vw, 150px);
-  }
-}
-@media (orientation: portrait) and (max-width: 620px) {
-  body.compact-campaign.sheet-open[data-ui-stage="existence"] .world-matrix {
-    left: auto;
-    right: 8px;
-    width: 38%;
-    transform: none;
-  }
-}
 body.compact-campaign:not(.compact-light) :is(.notice-bar, .update-bar) {
   background: #122136;
   border-color: var(--deck-edge);
@@ -698,3 +639,41 @@ body.compact-campaign:not(.compact-light) :is(.notice-bar, .update-bar) {
 body.compact-campaign:not(.compact-light) :is(.notice-bar, .update-bar) :is(span, button) {
   color: #eaf5ff;
 }
+
+/* v3.66 · Existence: a single balance below the shared HUD, with optional DPS. */
+#compactOrbHud[hidden]{display:none!important}
+#compactOrbHud{
+  position:absolute;top:3px;left:0;right:0;height:48px;z-index:23;
+  pointer-events:none;color:#e6f4ff;
+}
+body.compact-light #compactOrbHud{color:#303b69}
+.compact-orb-balance{
+  position:absolute;inset:1px 54px auto;display:grid;justify-items:center;
+  text-align:center;font-variant-numeric:tabular-nums;
+}
+.compact-orb-balance small{font-size:10px;line-height:13px}
+.compact-orb-balance strong{
+  width:100%;font-size:clamp(20px,6vw,30px);line-height:1.14;
+  overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+}
+#compactDpsToggle{
+  position:absolute;left:max(6px,env(safe-area-inset-left));top:1px;
+  width:44px;height:44px;border:1px solid #7495aa77;border-radius:9px;
+  background:#182b41;color:#e6f4ff;font-size:10px;font-weight:750;
+  pointer-events:auto;touch-action:manipulation;
+}
+#compactDpsToggle[aria-expanded="true"]{border-color:#8df5ec}
+body.compact-light #compactDpsToggle{background:#f0f2ff;color:#303b69}
+#compactOrbHud #compactIncome{
+  position:absolute;left:max(6px,env(safe-area-inset-left));top:48px;
+  margin:0;padding:5px;width:min(160px,48vw);height:auto;
+  background:#102032;border:1px solid #7298b27a;border-radius:8px;
+  grid-template-columns:1fr;pointer-events:auto;
+  animation:dps-in .16s ease-out;
+}
+body.compact-light #compactOrbHud #compactIncome{background:#f5f4ff}
+@keyframes dps-in{from{transform:translateX(-14px);opacity:0}}
+body:is(.low-power,.reduced-motion) #compactOrbHud #compactIncome{animation:none}
+@media(prefers-reduced-motion:reduce){#compactOrbHud #compactIncome{animation:none}}
+body.compact-campaign.has-common-info[data-ui-stage="existence"] :is(.world-header,.world-matrix,.matrix-spark){display:none!important}
+body.compact-campaign[data-ui-stage="existence"] #touchField[data-ux-feedback="milestone"] #uxPulse::after{border-color:#a6ddff}

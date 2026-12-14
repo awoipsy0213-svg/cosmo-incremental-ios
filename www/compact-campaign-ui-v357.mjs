@@ -1,4 +1,4 @@
-import {C,unpack,fromLog,formatShardAmount} from "./compact-campaign-v357.mjs";
+import {C,unpack,fromLog,compactCardName,formatShardAmount} from "./compact-campaign-v357.mjs";
 import {A} from "./numbers.mjs";
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf=x=>x.toLocaleString("ja-JP");
@@ -33,10 +33,9 @@ export function patchCompactAmount(node,label){
  node.title=label;node.setAttribute("aria-label",label);
 }
 export const compactKind=sub=>({moment:"moment",sources:"source",engraving:"engraving"})[sub];
-const cardName=(k,c)=>k==="source"?"源"+String(c.i+1).padStart(2,"0")+(c.rank>=30?" ＋"+nf(Math.floor(c.rank/30)):""):(k==="moment"?C.M:C.E)[c.i][0];
 const description=(k,c)=>k==="source"?"実質グレード "+nf(c.rank+1):(k==="moment"?C.M:C.E)[c.i][1];
 const roleLabel=(k,c)=>k==="source"?"":k==="moment"?["基礎タップ","タップ倍率","コンボ","会心率","会心倍率","追加獲得","自動タップ","生産転写"][c.i]:["タップ倍率","源倍率","収束報酬","","自動タップ","費用軽減","","","成長鈍化","初期Lv","",""][c.i];
-function rows(c,kind){return C.cards(c,kind).sort((a,b)=>Number(!!b.fresh)-Number(!!a.fresh)||b.rank-a.rank);}
+function rows(c,kind){return C.cards(c,kind).sort((a,b)=>a.rank-b.rank);}
 function markup(row,kind){return '<article class="compact-campaign-card" data-compact-card="'+esc(C.key(row))+'" data-compact-card-kind="'+kind+'"><div class="compact-campaign-info"><div class="compact-campaign-name"><div class="compact-name-label"><strong data-c-name></strong><small data-c-role></small></div><small data-c-level></small><small data-c-meta></small></div><div class="compact-campaign-effects"><span data-c-effect></span><span data-c-delta></span></div></div><button type="button" class="compact-campaign-buy" data-compact-buy="'+esc(C.key(row))+'" data-compact-kind="'+kind+'"><strong data-c-cost></strong><small data-c-count></small></button></article>';}
 export function patchCompactCards(root,s,kind,blocked=false,_force=false,decoded=null){
  const c=decoded??unpack(s),cards=rows(c,kind),signature=kind+":"+cards.map(row=>C.key(row)+":"+(row.fresh?1:0)).join(",");
@@ -64,7 +63,7 @@ export function patchCompactCards(root,s,kind,blocked=false,_force=false,decoded
   const visible=!row.fresh||row.ready&&C.quote(c,row,"1").count>0;
   const q=visible?C.quote(c,row,row.fresh&&row.breakthrough?"1":s.purchaseMode):{count:0};
   const done=row.level===row.max,feature=kind==="engraving"&&C.E[row.i][3]==="feature";
-  const name=visible?cardName(kind,row):"？？？";
+  const name=visible?compactCardName(kind,row):"？？？";
   const lv=visible?"Lv."+nf(row.level)+"/"+(kind==="source"?"10,000":feature?"1":"∞"):"？？？";
   const effect=visible?C.effectPreview(c,row,q.count):{current:"？？？",delta:"？？？"};
   const next=done||feature?null:kind==="source"?(row.fresh&&row.breakthrough?1:C.marks.find(v=>v>row.level)):Math.min(row.max,row.level+10-row.level%10);

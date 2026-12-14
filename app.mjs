@@ -21,7 +21,7 @@ import {purchasePreview} from "./purchase-preview-v338.mjs";
 import {momentBrief,compactEffectValue} from "./purchase-clarity-v339.mjs";
 import {UNLOCK_COPY,uxSnapshot,uxChanges,unlockRatio,accumulateTapGain,guideSteps,residueSnapshot,residueGains,mergeResidueFeedback,residueFeedbackRows} from "./ux-polish-v355.mjs";
 
-const APP_RELEASE="3.65";
+const APP_RELEASE="3.66";
 const $=id=>document.getElementById(id);
 // Keep stable DOM nodes during idle refreshes; only owned display regions use this cache.
 const renderedHTML=new WeakMap();
@@ -54,7 +54,7 @@ let testGrantDraft="1e12",resetPending=false;
 let pwaRegistration=null,lastUpdateCheck=0,updateRequested=false,reloadForUpdate=false;
 let uxStateRef=null,uxPrevious=null,uxQueue=[],uxActive=null,uxPulseTimer=null,uxLastPulse=0,uxAudio=null;
 let uxGainBatch=null,uxGainTimer=null;
-let shardHUDPrevious=null,shardHUDLastPulse=0;
+
 let residuePrevious=null,residuePending=new Map(),residuePendingAt=0,residueVisibleUntil=0;
 const updatePath=()=> "./update.html"+(mode==="lab"?"?lab=1":compactMode?"?compact=1":"?legacy=1");
 const BOOST_QUICK_ICON=`<svg class="boost-quick-symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 2 5 13h6l-1 9 9-12h-6V2z" fill="currentColor"/></svg>`;
@@ -322,7 +322,9 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&uxActive&&!$("uxNot
 function updateUX(){
   if(uxStateRef!==state){resetUX();}
   const next=readUXSnapshot(),changes=uxChanges(uxPrevious,next);uxPrevious=next;
-  $("touchField").style.setProperty("--ux-growth",String(next.growth));
+  const sceneStyle=$("touchField").style;
+  const growth=String(next.growth);
+  if(sceneStyle.getPropertyValue("--ux-growth")!==growth)sceneStyle.setProperty("--ux-growth",growth);
   if(!readOnly&&!store.blocked){
     // Unlock notices cannot be inferred from a loaded/restored state. Only
     // false-to-true transitions within the same live state are new events.
@@ -427,6 +429,19 @@ function renderNav(){
   $("stageNav").innerHTML=shortcut+a.map(x=>`<button data-stage="${x.id}" class="${currentStage===x.id?"active":""}" aria-pressed="${currentStage===x.id}">${x.name}</button>`).join("")+locked+automation;
   refreshTimeUnlockUI();return true;
 }
+function setCompactDpsOpen(open){
+  const toggle=$("compactDpsToggle");
+  patchAttr(toggle,"aria-expanded",open);
+  patchAttr(toggle,"aria-label",open?"DPS詳細を閉じる":"DPS詳細を表示");
+  $("compactIncome").hidden=!open;
+}
+$("compactDpsToggle").addEventListener("click",()=>setCompactDpsOpen($("compactIncome").hidden));
+$("compactOrbHud").addEventListener("keydown",e=>{
+  if(e.key!=="Escape"||$("compactIncome").hidden)return;
+  e.stopPropagation();
+  setCompactDpsOpen(false);
+  $("compactDpsToggle").focus();
+});
 function renderWorld(){
   document.body.classList.toggle("is-intro",!state.intro.complete);
   document.body.style.setProperty("--intro-light",String(.2+.8*Math.min(1,state.intro.touches/CONFIG.provisional.introTouches)));
@@ -448,7 +463,12 @@ function renderWorld(){
   const income=$("compactIncome"),incomeActive=compactMode&&currentStage==="existence"&&state.intro.complete;
   const showTap=incomeActive&&A(tap).cmp(0)>0;
   const showSource=incomeActive&&state.time.unlocked&&A(rate).cmp(0)>0;
-  income.hidden=!showTap&&!showSource;
+  $("compactOrbHud").hidden=!incomeActive;
+  if(!incomeActive)setCompactDpsOpen(false);
+  const canShowIncome=showTap||showSource;
+  $("compactDpsToggle").disabled=!canShowIncome;
+  if(!canShowIncome)setCompactDpsOpen(false);
+  if(incomeActive)patchText($("compactOrbBalance"),orbDisplay(state.orbs));
   const patchIncome=(id,visible,value)=>{
     const item=$(id);item.hidden=!visible;
     if(!visible)return;
@@ -462,27 +482,6 @@ function renderWorld(){
   $("commonInfoBar").hidden=!showShared;
   document.body.classList.toggle("has-common-info",showShared);
   const wallet=G.existence(state),parts=compactMode?splitExistenceShards(wallet):null;
-  const shardHUD=$("compactShardWallet"),showShards=!!parts&&incomeActive;
-  shardHUD.hidden=!showShards;
-  if(showShards){
-    const count=parts.shards,shardText=count===null?"—":count===0&&parts.subShard?"1未満":count.toLocaleString("ja-JP");
-    const whole=$("compactWalletWhole"),fragment=$("compactWalletShards"),track=$("compactShardTrack"),fill=$("compactShardFill");
-    if(whole.textContent!==parts.whole)whole.textContent=parts.whole;
-    if(fragment.textContent!==shardText)fragment.textContent=shardText;
-    patchAttr(shardHUD,"title",formatShardAmount(wallet,{full:true}));
-    patchText($("compactShardLimit"),count===null?"":"/ 1,000");
-    patchAttr(track,"data-available",count!==null);
-    if(count===null){if(track.hasAttribute("aria-valuenow"))track.removeAttribute("aria-valuenow");}else patchAttr(track,"aria-valuenow",count);
-    patchAttr(track,"aria-valuetext",count===null?"科学表記では端数を表示しません":shardText+" / 1,000");
-    const percent=(count===null?0:count/10)+"%";if(fill.style.width!==percent)fill.style.width=percent;
-    const exactWhole=count===null?null:Number(parts.whole.replaceAll(",","")),now=Date.now(),prev=shardHUDPrevious;
-    if(prev?.state===state&&exactWhole!==null&&prev.whole!==null&&exactWhole>prev.whole&&state.convergenceCount>prev.convergences&&now-shardHUDLastPulse>1500){
-      shardHUDLastPulse=now;
-      if(!state.settings.reducedMotion&&!state.settings.lowPower&&!matchMedia("(prefers-reduced-motion: reduce)").matches)
-        shardHUD.animate?.([{boxShadow:"0 0 0 1px #b8a9f7"},{boxShadow:"0 0 15px 2px #b8a9f780"},{boxShadow:"none"}],{duration:450});
-    }
-    shardHUDPrevious={state,whole:exactWhole,convergences:state.convergenceCount};
-  }else shardHUDPrevious=null;
   if(showShared){
     const timeSpeed=state.boost.active&&state.boost.seconds>0?G.boostTimeMultiplier(state):1;
     const metrics=[
@@ -507,7 +506,7 @@ function renderWorld(){
   $("convergeMain").hidden=!state.intro.complete||(compactMode?currentStage!=="existence":!["existence","organizer","automation"].includes(currentStage));
   if(["existence","organizer","automation"].includes(currentStage)){
     patchText($("primaryValue"),orbDisplay(state.orbs));
-    patchHTML($("worldDetails"),`<span class="wallet">オーブ <b>${orbDisplay(state.orbs)}</b></span><span>${state.runOrbsEvidence==="verified"?"周回獲得 "+orbDisplay(state.runOrbsEarned)+" オーブ":"旧周回・確認済獲得 "+orbDisplay(state.runOrbsEarned)+" オーブ"}</span><span>干渉 +${o(tap)}</span>${comboHtml}${storedHtml}`);
+    if(!incomeActive)patchHTML($("worldDetails"),`<span class="wallet">オーブ <b>${orbDisplay(state.orbs)}</b></span><span>${state.runOrbsEvidence==="verified"?"周回獲得 "+orbDisplay(state.runOrbsEarned)+" オーブ":"旧周回・確認済獲得 "+orbDisplay(state.runOrbsEarned)+" オーブ"}</span><span>干渉 +${o(tap)}</span>${comboHtml}${storedHtml}`);
     $("worldHint").textContent="";
     const gauge=G.convergenceProgress(state),q=gauge;
     $("convergeMain").disabled=!q.steps||readOnly||store.blocked;
@@ -535,7 +534,7 @@ function renderWorld(){
     $("worldHint").textContent="方向を選び、残滓から概念を認識する。";
   }else if(currentStage==="universe"){
     patchText($("primaryValue"),String(state.universe.planets.length));
-    patchHTML($("worldDetails"),`<span class="wallet">宇宙資源 · 時間で蓄積</span><span>惑星 ${state.universe.planets.length} / ${state.universe.maxPlanets} · 資源 ${state.universe.discoveredResources.length} / 42</span>`);
+    if(!incomeActive)patchHTML($("worldDetails"),`<span class="wallet">宇宙資源 · 時間で蓄積</span><span>惑星 ${state.universe.planets.length} / ${state.universe.maxPlanets} · 資源 ${state.universe.discoveredResources.length} / 42</span>`);
     $("worldHint").textContent="観測し、理解し、干渉する。";
   }else{
     patchText($("primaryValue"),"—");patchText($("worldDetails"),"未知の変化が、自己を維持し始める。");

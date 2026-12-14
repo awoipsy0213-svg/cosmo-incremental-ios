@@ -1,4 +1,5 @@
 // Compact campaign integration. No access to localStorage or trial grants.
+import {CONTENT} from "./content.mjs";
 import {G as C} from "./compact-economy-v357.mjs";
 import {A,Amount,seriesCost} from "./numbers.mjs";
 export {C};
@@ -34,13 +35,18 @@ export function executeCompact(s,fn){
  const canonical=C.decode(C.encode(c)),m=mirrors(canonical),data=pack(canonical);
  return {result,c:canonical,m,data,...report};
 }
+export function compactCardName(kind,card){
+ if(kind!=="source")return (kind==="moment"?C.M:C.E)[card.i][0];
+ const cycle=Math.floor(card.rank/30);
+ return CONTENT.sources[card.i].name+(cycle?" ＋"+cycle.toLocaleString("ja-JP"):"");
+}
 export function compactQuote(s,kind,id,mode=s.purchaseMode){
  const c=unpack(s),card=C.cards(c,kind).find(x=>C.key(x)===id);
  if(!card)return {count:0,cost:"0",enabled:false};
  const chosen=card.fresh&&card.breakthrough?"1":mode,q=C.quote(c,card,chosen);
  const cost=fromLog(q.cost).toString();
  return {count:q.count,cost,enabled:q.count>0,kind,id,breakthrough:!!(card.fresh&&card.breakthrough),level:card.level,
-  name:kind==="source"?"源"+String(card.i+1).padStart(2,"0")+(card.rank>=30?" ＋"+Math.floor(card.rank/30):""):(kind==="moment"?C.M:C.E)[card.i][0]};
+  name:compactCardName(kind,card)};
 }
 export function compactBulkQuote(s,kind){
  const c=unpack(s);
