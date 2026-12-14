@@ -698,3 +698,58 @@ body.compact-campaign:not(.compact-light) :is(.notice-bar, .update-bar) {
 body.compact-campaign:not(.compact-light) :is(.notice-bar, .update-bar) :is(span, button) {
   color: #eaf5ff;
 }
+
+/* v3.66 / DEC-20261214-001: unobstructed existence HUD and a two-row income drawer. */
+#compactDpsDrawer[hidden], .world-matrix[hidden], #compactShardWallet[hidden] { display:none !important; }
+body.compact-campaign.has-common-info[data-ui-stage="existence"] .world-header {
+  top: 4px; left: 49px; right: 49px; width:auto; transform:none;
+}
+body.compact-campaign.has-common-info[data-ui-stage="existence"] .world-header .stage-hud {
+  background:transparent !important; border:0 !important; box-shadow:none !important;
+  padding: 2px 0; border-radius:0; min-height:0;
+}
+body.compact-campaign.has-common-info[data-ui-stage="existence"] .stage-hud .primary-value {
+  font-size:clamp(22px,7.2vw,38px) !important;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+#compactDpsDrawer {
+  position:absolute; top:5px; left:0; z-index:14; pointer-events:none;
+  width: min(148px,46vw); padding:0; text-align:left;
+}
+#compactDpsToggle {
+  pointer-events:auto; display:flex; align-items:center; justify-content:center; gap:3px;
+  width:44px; min-width:44px; height:44px; padding:0 4px; border-radius:0 10px 10px 0;
+  color:#e1f6ff; background:#14273bea; border:1px solid #7acdc37d;
+  font:700 10px/1.1 var(--deck-font, sans-serif); touch-action:manipulation;
+}
+#compactDpsToggle span {font-size:15px;}
+#compactDpsToggle[aria-expanded="true"] {border-color:#a0e6dc;}
+#compactDpsDrawer #compactIncome {
+  pointer-events:auto; display:grid; grid-template-columns:1fr; align-items:stretch;
+  width:100%; height:auto; min-height:0; padding:5px; margin:3px 0 0;
+  border:1px solid #7599b17d; border-left:0; border-radius:0 9px 9px 0;
+  background:#101e30f5; box-shadow:0 4px 12px #080e1855;
+  animation:compact-dps-slide .18s ease-out;
+}
+#compactDpsDrawer .compact-income-item {
+  height:32px; min-width:0; text-align:left; padding:2px 7px;
+}
+#compactDpsDrawer .compact-income-item strong {font-size:12px;}
+@keyframes compact-dps-slide {from {transform:translateX(-100%);} to {transform:translateX(0);}}
+body.compact-campaign.compact-light #compactDpsToggle {color:#283f65;background:#eef1ff;border-color:#a7a2ca;}
+body.compact-campaign.compact-light #compactDpsDrawer #compactIncome {background:#f7f5fff5;border-color:#a7a2ca;}
+/* Remove the legacy gold iris overlay and golden milestone accent, not the interactive core. */
+body.compact-campaign.has-common-info[data-ui-stage="existence"] #touchField.cosmic-scene::before {display:none!important;}
+body.compact-campaign.has-common-info[data-ui-stage="existence"] #touchField.cosmic-scene::after {border-color:#8df5ec66;box-shadow:0 0 8px #5ee1d544;}
+body.compact-campaign.has-common-info[data-ui-stage="existence"] #touchField[data-ux-feedback="milestone"] #uxPulse::after {border-color:#a6ddff;}
+body.compact-campaign.has-common-info[data-ui-stage="existence"] #touchField .matrix-spark {background:#c2f1ff;border-color:#d8feff;box-shadow:0 0 7px #7ccfff;}
+body.compact-campaign:is(.low-power,.reduced-motion) #compactIncome {animation:none!important;}
+@media(prefers-reduced-motion:reduce) {#compactIncome {animation:none!important;}}
+@media (orientation:portrait) and (max-width:620px) {
+ body.compact-campaign.sheet-open.has-common-info[data-ui-stage="existence"] .world-header {
+   left:49px; right:49px; width:auto; transform:none; top:4px;
+ }
+ body.compact-campaign.sheet-open[data-ui-stage="existence"] .matrix-hero {
+   left:52%; --matrix-core-size:clamp(60px,20vw,100px);
+ }
+}
