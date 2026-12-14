@@ -21,7 +21,7 @@ import {purchasePreview} from "./purchase-preview-v338.mjs";
 import {momentBrief,compactEffectValue} from "./purchase-clarity-v339.mjs";
 import {UNLOCK_COPY,uxSnapshot,uxChanges,unlockRatio,accumulateTapGain,guideSteps,residueSnapshot,residueGains,mergeResidueFeedback,residueFeedbackRows} from "./ux-polish-v355.mjs";
 
-const APP_RELEASE="3.65";
+const APP_RELEASE="3.66";
 const $=id=>document.getElementById(id);
 // Keep stable DOM nodes during idle refreshes; only owned display regions use this cache.
 const renderedHTML=new WeakMap();
@@ -54,7 +54,7 @@ let testGrantDraft="1e12",resetPending=false;
 let pwaRegistration=null,lastUpdateCheck=0,updateRequested=false,reloadForUpdate=false;
 let uxStateRef=null,uxPrevious=null,uxQueue=[],uxActive=null,uxPulseTimer=null,uxLastPulse=0,uxAudio=null;
 let uxGainBatch=null,uxGainTimer=null;
-let shardHUDPrevious=null,shardHUDLastPulse=0;
+let compactDpsOpen=false;
 let residuePrevious=null,residuePending=new Map(),residuePendingAt=0,residueVisibleUntil=0;
 const updatePath=()=> "./update.html"+(mode==="lab"?"?lab=1":compactMode?"?compact=1":"?legacy=1");
 const BOOST_QUICK_ICON=`<svg class="boost-quick-symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 2 5 13h6l-1 9 9-12h-6V2z" fill="currentColor"/></svg>`;
@@ -448,7 +448,13 @@ function renderWorld(){
   const income=$("compactIncome"),incomeActive=compactMode&&currentStage==="existence"&&state.intro.complete;
   const showTap=incomeActive&&A(tap).cmp(0)>0;
   const showSource=incomeActive&&state.time.unlocked&&A(rate).cmp(0)>0;
-  income.hidden=!showTap&&!showSource;
+  if(!incomeActive)compactDpsOpen=false;
+  const dpsDrawer=$("compactDpsDrawer"),dpsToggle=$("compactDpsToggle");
+  dpsDrawer.hidden=!showTap&&!showSource;
+  income.hidden=dpsDrawer.hidden||!compactDpsOpen;
+  patchAttr(dpsToggle,"aria-expanded",!income.hidden);
+  patchAttr(dpsToggle,"aria-label",income.hidden?"獲得量を表示":"獲得量を収納");
+  patchText(dpsToggle.querySelector("span"),income.hidden?"›":"‹");
   const patchIncome=(id,visible,value)=>{
     const item=$(id);item.hidden=!visible;
     if(!visible)return;
@@ -463,7 +469,7 @@ function renderWorld(){
   document.body.classList.toggle("has-common-info",showShared);
   const wallet=G.existence(state),parts=compactMode?splitExistenceShards(wallet):null;
   const shardHUD=$("compactShardWallet"),showShards=!!parts&&incomeActive;
-  shardHUD.hidden=!showShards;
+  shardHUD.hidden=true; // DEC-20261214-001: preserve shard accounting, not the duplicate HUD.
   if(showShards){
     const count=parts.shards,shardText=count===null?"—":count===0&&parts.subShard?"1未満":count.toLocaleString("ja-JP");
     const whole=$("compactWalletWhole"),fragment=$("compactWalletShards"),track=$("compactShardTrack"),fill=$("compactShardFill");
@@ -475,14 +481,7 @@ function renderWorld(){
     if(count===null){if(track.hasAttribute("aria-valuenow"))track.removeAttribute("aria-valuenow");}else patchAttr(track,"aria-valuenow",count);
     patchAttr(track,"aria-valuetext",count===null?"科学表記では端数を表示しません":shardText+" / 1,000");
     const percent=(count===null?0:count/10)+"%";if(fill.style.width!==percent)fill.style.width=percent;
-    const exactWhole=count===null?null:Number(parts.whole.replaceAll(",","")),now=Date.now(),prev=shardHUDPrevious;
-    if(prev?.state===state&&exactWhole!==null&&prev.whole!==null&&exactWhole>prev.whole&&state.convergenceCount>prev.convergences&&now-shardHUDLastPulse>1500){
-      shardHUDLastPulse=now;
-      if(!state.settings.reducedMotion&&!state.settings.lowPower&&!matchMedia("(prefers-reduced-motion: reduce)").matches)
-        shardHUD.animate?.([{boxShadow:"0 0 0 1px #b8a9f7"},{boxShadow:"0 0 15px 2px #b8a9f780"},{boxShadow:"none"}],{duration:450});
-    }
-    shardHUDPrevious={state,whole:exactWhole,convergences:state.convergenceCount};
-  }else shardHUDPrevious=null;
+  }
   if(showShared){
     const timeSpeed=state.boost.active&&state.boost.seconds>0?G.boostTimeMultiplier(state):1;
     const metrics=[
@@ -570,6 +569,7 @@ function renderWorld(){
     currentStage==="universe"?{done:state.universe.discoveredResources.length,total:42,title:"発見した資源"}:
     currentStage==="life"?{done:0,total:0,title:"未知"}:
     {done:(state.time.unlocked?unlockedSourceCount:0)+unlockedMomentCount,total:compactMode?(state.time.unlocked?38:8):state.time.unlocked?60:30,title:"強化した種類"};
+  $("matrixCaption").closest(".world-matrix").hidden=compactMode&&currentStage==="existence";
   patchText($("matrixCaption"),`${stage.name} のマトリクス`);
   patchText($("matrixSummary"),progress.total?`${progress.title} ${progress.done} / ${progress.total}`:"まだ観測できません");
   $("matrixFill").style.width=progress.total?`${Math.min(100,100*progress.done/progress.total).toFixed(1)}%`:"0%";
@@ -1946,6 +1946,10 @@ async function dispatchAction(action){
 }
 document.addEventListener("click",async e=>{
   const b=e.target.closest("button,a");if(!b)return;
+  if(b.id==="compactDpsToggle"){
+    if(compactMode&&currentStage==="existence"&&!$("compactDpsDrawer").hidden){compactDpsOpen=!compactDpsOpen;renderWorld();}
+    return;
+  }
   try{
     if(b.dataset.compactBuy!==undefined){await compactPurchase(b.dataset.compactKind,b.dataset.compactBuy);return;}
     if(b.dataset.stage){if(uxActive&&!$("uxNotice").hidden)closeUX(false);setStage(b.dataset.stage);return;}
