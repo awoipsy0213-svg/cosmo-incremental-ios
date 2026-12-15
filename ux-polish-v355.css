@@ -792,3 +792,16 @@ body.compact-campaign:not(.compact-light) #compactOrbHud #compactIncome{
 @media(prefers-reduced-motion:no-preference){
  body:not(.low-power,.reduced-motion) .compact-campaign-info::after{transition:width .16s ease-out}
 }
+
+/* Context for the two spending switches. Do not resize the individual rows. */
+.compact-strategy{
+ margin:2px 4px;padding:0 6px;border-inline-start:2px solid #7ddfd8;
+ background:linear-gradient(90deg,#68d6ff14,transparent);
+ font-size:11px;line-height:24px;height:24px;color:#bfe9f1;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+[data-convergence-hint]{
+ min-width:0;font-size:10px;color:#c9c1ff;white-space:nowrap;
+ overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;
+}
+.compact-light :is(.compact-strategy,[data-convergence-hint]){color:#334977}

@@ -185,3 +185,22 @@ console.log("PASS pacing: monotone price, bulk cost, preserved production, previ
  assert.equal(C.effect(c,{kind:"engraving",i:4,level:3}),"廃止");
  console.log("PASS v369 next tap expectation, combo timeout, reflection and linked income");
 }
+
+{
+ const {compactPurchaseHint:hint,compactConvergenceHint:status}=await import("../compact-campaign-ui-v357.mjs");
+ const c=C.fresh();
+ assert.equal(hint(c)+status(c),"");
+ c.engravingUnlocked=true;c.sourceUnlocked=true;c.convergenceCount=1;
+ for(const i of C.engravingOrder)c.engraving[i]=1;
+ Object.assign(c.settings,{source:true,moment:true,converge:true,condition:"earned",target:8});
+ const before=C.encode(c);
+ assert.match(hint(c),/刹那をオフ/);
+ assert.match(status(c),/100万/);
+ assert.equal(C.encode(c),before);
+ c.settings.moment=false;assert.match(hint(c),/源に集中/);
+ c.runEarned=6;assert.match(status(c),/指定の周回/);
+ c.settings.condition="time";assert.match(status(c),/時間待ち/);
+ c.autoAge=300;assert.equal(status(c),"条件達成");
+ c.settings.master=false;assert.match(hint(c),/一時停止/);
+ console.log("PASS v370 automation hints preserve settings and hidden upgrades");
+}
