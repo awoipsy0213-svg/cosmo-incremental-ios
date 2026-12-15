@@ -37,6 +37,45 @@ const description=(k,c)=>k==="source"?"実質グレード "+nf(c.rank+1):(k==="m
 const roleLabel=(k,c)=>k==="source"?"":k==="moment"?["基礎タップ","タップ倍率","コンボ","会心率","会心倍率","追加獲得","自動タップ","生産転写"][c.i]:["タップ倍率","源倍率","収束報酬","","自動タップ","費用軽減","","","成長鈍化","初期Lv","",""][c.i];
 function rows(c,kind){return C.cards(c,kind).sort((a,b)=>a.rank-b.rank);}
 function markup(row,kind){return '<article class="compact-campaign-card" data-compact-card="'+esc(C.key(row))+'" data-compact-card-kind="'+kind+'"><div class="compact-campaign-info"><div class="compact-campaign-name"><div class="compact-name-label"><strong data-c-name></strong><small data-c-role></small></div><small data-c-level></small><small data-c-meta></small></div><div class="compact-campaign-effects"><span data-c-effect></span><span data-c-delta></span></div></div><button type="button" class="compact-campaign-buy" data-compact-buy="'+esc(C.key(row))+'" data-compact-kind="'+kind+'"><strong data-c-cost></strong><small data-c-count></small></button></article>';}
+const engravingBranches=[
+ {name:"干渉・生産",color:"cyan",nodes:[0,1,8,9],offset:0},
+ {name:"収束・費用",color:"violet",nodes:[2,5,10],offset:4},
+ {name:"購入・自動化",color:"gold",nodes:[3,6,7,11],offset:7}
+];
+function engravingTree(c,cards){
+ const nodes=engravingBranches.map(({name,color,nodes,offset})=>nodes.map((i,step)=>{
+  const degrees=-150+(offset+step)*360/C.engravingOrder.length;
+  const radians=degrees*Math.PI/180;
+  const x=50+39*Math.cos(radians),y=50+39*Math.sin(radians);
+  const row=cards.find(card=>card.i===i),owned=!!c.engraving[i];
+  const shown=owned||!!row&&C.quote(c,row,"1").count>0;
+  const sequence=C.engravingOrder.indexOf(i);
+  const previous=C.engravingOrder[sequence-1];
+  const caption=shown?C.E[i][0]:"？？？";
+  const status=owned?"取得済み":shown?"購入可能":row?"次の解放":"未解放";
+  const path=shown&&previous!==undefined?"。前提 "+C.E[previous][0]:"";
+  return '<i class="engraving-ray" data-branch="'+color+'" aria-hidden="true" style="--angle:'+degrees+'deg"></i>'+
+   '<button type="button" class="engraving-node" data-branch="'+color+'" data-engraving-jump="'+i+'" data-path="'+String(sequence+1).padStart(2,"0")+'"'+
+   ' data-node-status="'+(owned?"owned":shown?"ready":row?"next":"locked")+'" style="--x:'+x.toFixed(2)+'%;--y:'+y.toFixed(2)+'%"'+
+   ' aria-label="'+esc(name+"。"+caption+"。"+status+path)+'"'+(!row?" disabled":"")+'>'+
+   '<span aria-hidden="true">'+(owned?"◆":shown?"✦":"◇")+'</span><small>'+esc(caption)+'</small></button>';
+ }).join("")).join("");
+ const owned=C.engravingOrder.filter(i=>c.engraving[i]).length;
+ const history=c.engraving[4]?' <small>旧・自律の理 Lv.'+nf(c.engraving[4])+'（効果終了）</small>':"";
+ return '<section class="engraving-atlas" aria-label="刻印スキルツリー"><div class="engraving-orbit">'+nodes+
+  '<div class="engraving-core"><strong>刻印</strong><small>'+owned+' / '+C.engravingOrder.length+'</small></div></div>'+
+  '<div class="engraving-legend">'+engravingBranches.map(({name,color})=>'<span data-branch="'+color+'">'+name+'</span>').join("")+'</div><small class="engraving-order">番号順に解放</small>'+history+'</section>';
+}
+function jumpToEngraving(root,event){
+ const node=event.target.closest("[data-engraving-jump]");
+ if(!node)return;
+ const card=root.querySelector('[data-compact-card="engraving:'+node.dataset.engravingJump+'"]');
+ if(!card)return;
+ card.scrollIntoView({block:"nearest"});
+ const target=card.querySelector("button:not(:disabled)")??card;
+ if(target===card)card.tabIndex=-1;
+ target.focus({preventScroll:true});
+}
 export function patchCompactCards(root,s,kind,blocked=false,_force=false,decoded=null){
  const c=decoded??unpack(s),cards=rows(c,kind),signature=kind+":"+cards.map(row=>C.key(row)+":"+(row.fresh?1:0)).join(",");
  const active=root.contains(document.activeElement)?document.activeElement?.dataset.compactBuy:null;
@@ -53,6 +92,10 @@ export function patchCompactCards(root,s,kind,blocked=false,_force=false,decoded
       }).join("")+cards.filter(x=>x.fresh).map(x=>markup(x,kind)).join("")):
      cards.map(x=>markup(x,kind)).join(""))+
     (!cards.length?'<div class="automation-empty">'+(kind==="engraving"?"初回収束で解放":"未解放")+'</div>':"")+'</div>';
+  if(kind==="engraving"&&c.engravingUnlocked){
+   root.insertAdjacentHTML("afterbegin",engravingTree(c,cards));
+   root.querySelector(".engraving-atlas").addEventListener("click",event=>jumpToEngraving(root,event));
+  }
   root.dataset.compactSignature=signature;root.scrollTop=top;
  }
  const byKey=new Map([...root.querySelectorAll("[data-compact-card]")].map(n=>[n.dataset.compactCard,n]));
@@ -72,6 +115,18 @@ export function patchCompactCards(root,s,kind,blocked=false,_force=false,decoded
   set(node,"[data-c-name]",name);set(node,"[data-c-role]",visible?roleLabel(kind,row):"");set(node,"[data-c-level]",lv);set(node,"[data-c-effect]",effect.current);set(node,"[data-c-delta]",effect.delta);set(node,"[data-c-meta]",meta);
   const detail=visible?name+" "+lv+" "+(kind==="source"?"次の節目":feature?"":"次の購入境界")+" "+meta+" / "+description(kind,row)+" / "+effect.current+" → 増分 "+effect.delta:"次の解放";
   if(node.title!==detail)node.title=detail;
+  const treeNode=kind==="engraving"?root.querySelector('[data-engraving-jump="'+row.i+'"]'):null;
+  if(treeNode){
+   const status=row.level?"owned":visible?"ready":"next";
+   if(treeNode.dataset.nodeStatus!==status){
+    treeNode.dataset.nodeStatus=status;
+    set(treeNode,"span",row.level?"◆":visible?"✦":"◇");
+    set(treeNode,"small",name);
+    const previous=C.engravingOrder[C.engravingOrder.indexOf(row.i)-1];
+    const path=visible&&previous!==undefined?"。前提 "+C.E[previous][0]:"";
+    treeNode.setAttribute("aria-label",name+"。"+(row.level?"取得済み":visible?"購入可能":"次の解放")+path);
+   }
+  }
   const b=node.querySelector("button");
   const disabled=!!(blocked||!visible||!q.count);if(b.disabled!==disabled)b.disabled=disabled;
   if(!b.disabled)ready++;

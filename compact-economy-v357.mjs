@@ -33,14 +33,17 @@ const factor=s=>Math.sqrt(1+2*(s.lifetime===Z?0:add(0,s.lifetime)*Math.LN10));
 function sourceOutput(s,k,l){if(!l)return Z;const beta=.00045/(1+.12*Math.sqrt(eff(el(s,"transcend"))));const W=(18+12*Math.exp(-(l-1)/80))*(1+.12*Math.log2(1+Math.floor(k/30)))*Math.exp(beta*(l-1));return base(k)+add(prefix[l]-lg(W),k>0?-lg(12):Z)-phase[l]*lg(2)+lg(factor(s)*(1+.06*eff(el(s,"source"))))}
 const production=s=>sum(s.sources.filter(x=>x.rank>=0).map(x=>sourceOutput(s,x.rank,x.level)));
 const critRate=s=>.65*s.moment[3]/(s.moment[3]+60),critMulti=s=>2+.16*Math.sqrt(s.moment[4]),echo=s=>1+.05*Math.sqrt(s.moment[5]),link=s=>.04*s.moment[7]/(s.moment[7]+100);
-const autoRate=s=>(s.moment[6]>.0?.5+2*s.moment[6]/(s.moment[6]+50):0)+.4*Math.sqrt(eff(el(s,"autoTap")));
+// Keep the retired slots in version 1 saves. They are neither purchasable
+// nor prerequisites, even when an older save has a recorded level.
+const retired=(kind,index)=>(kind==="moment"&&index===6)||(kind==="engraving"&&index===4);
+const engravingOrder=E.flatMap((_,i)=>retired("engraving",i)?[]:[i]);
 const tapBase=s=>lg((1+2*s.moment[0])*(1+.12*Math.sqrt(s.moment[1]))*factor(s)*(1+.06*eff(el(s,"tap"))));
 const comboFactor=s=>1+.25*Math.sqrt(s.moment[2])*s.combo/(s.combo+20),linked=s=>link(s)>0?production(s)+lg(link(s)):Z;
 const expectedTap=s=>add(tapBase(s)+lg(1+critRate(s)*(critMulti(s)-1)),linked(s));
 function earn(s,g){if(g===Z)return;const w=add(s.orbs,g),r=add(s.runEarned,g);if(!valid(w)||!valid(r))throw Error("資源範囲外");s.orbs=w;s.runEarned=r;record(s,"earned",g);if(r>=6)s.sourceUnlocked=true}
 function tap(s,rng=Math.random){s.combo=s.lastManualAge<=1.2?Math.min(LIM,s.combo+1):1;s.lastManualAge=0;s.taps=Math.min(LIM,s.taps+1);const critical=rng()<critRate(s),reflected=s.moment[5]>0&&s.taps%10===0;let g=tapBase(s)+lg(comboFactor(s)*(critical?critMulti(s):1)*(reflected?1+echo(s):1));g=add(g,linked(s));earn(s,g);return {gain:g,critical,reflected}}
 function nextSource(s){const k=s.front+1,i=k%30,o=s.sources[i];if(!s.sourceUnlocked||base(k)+priceUnits[priceIndex(k)][CAP]>MAX)return null;return {kind:"source",i,rank:k,level:0,max:CAP,fresh:true,breakthrough:k>=30,ready:k<30||o.rank===k-30&&o.level===CAP}}
-function cards(s,kind,{automatic=false}={}){if(kind==="source"){if(!s.sourceUnlocked)return [];const a=s.sources.flatMap((v,i)=>v.rank<0?[]:[{kind,i,rank:v.rank,level:v.level,max:CAP,ready:true}]);const n=nextSource(s);if(n&&(!automatic||!n.breakthrough))a.push(n);return a}if(!["moment","engraving"].includes(kind))return [];if(kind==="engraving"&&!s.engravingUnlocked)return [];const levels=s[kind],i=levels.findIndex(v=>!v),max=j=>kind==="engraving"&&E[j][3]==="feature"?1:LIM,a=levels.flatMap((v,j)=>v?[{kind,i:j,rank:j,level:v,max:max(j),ready:true}]:[]);if(i>=0)a.push({kind,i,rank:i,level:0,max:max(i),fresh:true,ready:kind!=="moment"||i!==7||s.sourceUnlocked});return a}
+function cards(s,kind,{automatic=false}={}){if(kind==="source"){if(!s.sourceUnlocked)return [];const a=s.sources.flatMap((v,i)=>v.rank<0?[]:[{kind,i,rank:v.rank,level:v.level,max:CAP,ready:true}]);const n=nextSource(s);if(n&&(!automatic||!n.breakthrough))a.push(n);return a}if(!["moment","engraving"].includes(kind))return [];if(kind==="engraving"&&!s.engravingUnlocked)return [];const levels=s[kind],i=levels.findIndex((v,j)=>!v&&!retired(kind,j)),max=j=>kind==="engraving"&&E[j][3]==="feature"?1:LIM,a=levels.flatMap((v,j)=>v&&!retired(kind,j)?[{kind,i:j,rank:j,level:v,max:max(j),ready:true}]:[]);if(i>=0)a.push({kind,i,rank:i,level:0,max:max(i),fresh:true,ready:kind!=="moment"||i!==7||s.sourceUnlocked});return a}
 const key=c=>c.kind+":"+(c.kind==="source"?c.rank:c.i),wallet=(s,k)=>k==="engraving"?s.existence:s.orbs,mod=(s,k)=>k==="engraving"?0:lg(discount(s));
 function unit(s,c,l=c.level){if(l>=c.max)return Infinity;return mod(s,c.kind)+(c.kind==="source"?base(c.rank)+priceUnits[priceIndex(c.rank)][l+1]:c.kind==="moment"?lg(M[c.i][2])+l*lg(MOMENT_PRICE_RATE):lg(E[c.i][2])+3*lg(1+l/ENGRAVING_PRICE_DIVISOR))}
 const cubes=n=>{const a=BigInt(n);return (a*(a+1n)/2n)**2n};
@@ -61,7 +64,6 @@ function tick(s,t,{sourceFactor=1,wallSeconds=t,skipConvergence=false}={}){
  if(!Number.isFinite(t)||t<0||t>1)throw Error("時間刻みが不正");if(!t)return;
  s.runAge+=t;s.lastManualAge+=t;if(s.lastManualAge>1.2)s.combo=0;
  const p=production(s);if(p!==Z)earn(s,p+lg(t*sourceFactor));
- const r=autoRate(s);if(r>0)earn(s,expectedTap(s)+lg(t*r*sourceFactor));
  s.autoCredit+=t;if(s.autoCredit>=1-1e-9){s.autoCredit=Math.max(0,s.autoCredit-1);automate(s)}
  if(!skipConvergence)autoConvergence(s,wallSeconds);
 }
@@ -71,7 +73,7 @@ function autoConvergence(s,t){
   if(due&&convergenceQuote(s).steps)converge(s);
  }
 }
-function effect(s,c){const l=c.level,i=c.i;if(c.kind==="source")return fmt(sourceOutput(s,c.rank,l))+" / 秒";if(c.kind==="moment")return [fmt(lg(1+2*l))+" / 基礎タップ","×"+(1+.12*Math.sqrt(l)).toFixed(2),"最大 ×"+(1+.25*Math.sqrt(l)).toFixed(2),(100*critRate(s)).toFixed(1)+"%","×"+critMulti(s).toFixed(2),"10回ごと ×"+(l?1+echo(s):1).toFixed(2),autoRate(s).toFixed(2)+"回 / 秒",link(s).toFixed(4)+"秒分 / タップ"][i];const e=eff(l);switch(E[i][4]){case "tap":case "source":return "×"+(1+.06*e).toFixed(3);case "reward":return "×"+(1+.08*e).toFixed(3);case "discount":return "−"+((1-discount(s))*100).toFixed(2)+"%";case "transcend":return "鈍化係数 ÷"+(1+.12*Math.sqrt(e)).toFixed(3);case "inherit":return "初期 Lv."+Math.floor(Math.sqrt(e));case "autoTap":return "+"+(.4*Math.sqrt(e)).toFixed(3)+"回 / 秒";default:return l?"解放済み":"未取得"}}
+function effect(s,c){const l=c.level,i=c.i;if(c.kind==="source")return fmt(sourceOutput(s,c.rank,l))+" / 秒";if(c.kind==="moment")return [fmt(lg(1+2*l))+" / 基礎タップ","×"+(1+.12*Math.sqrt(l)).toFixed(2),"最大 ×"+(1+.25*Math.sqrt(l)).toFixed(2),(100*critRate(s)).toFixed(1)+"%","×"+critMulti(s).toFixed(2),"10回ごと ×"+(l?1+echo(s):1).toFixed(2),"廃止",link(s).toFixed(4)+"秒分 / タップ"][i];const e=eff(l);switch(E[i][4]){case "tap":case "source":return "×"+(1+.06*e).toFixed(3);case "reward":return "×"+(1+.08*e).toFixed(3);case "discount":return "−"+((1-discount(s))*100).toFixed(2)+"%";case "transcend":return "鈍化係数 ÷"+(1+.12*Math.sqrt(e)).toFixed(3);case "inherit":return "初期 Lv."+Math.floor(Math.sqrt(e));case "autoTap":return "+"+(.4*Math.sqrt(e)).toFixed(3)+"回 / 秒";default:return l?"解放済み":"未取得"}}
 // Pure card quote: no purchase, RNG, save or observer side effects.
 function effectPreview(s,c,n){
  const l=c.level,after=l+n,i=c.i;
@@ -89,7 +91,7 @@ function effectPreview(s,c,n){
   if(i===3)return scalar(v=>65*v/(v+60),"%");
   if(i===4)return scalar(v=>2+.16*Math.sqrt(v),"","×");
   if(i===5)return scalar(v=>v?2+.05*Math.sqrt(v):1,"","×","/10回");
-  if(i===6)return scalar(v=>v>0?.5+2*v/(v+50):0,"回/s");
+  if(i===6)return {current:"廃止",delta:"—"};
   return scalar(v=>.04*v/(v+100),"s/tap");
  }
  switch(E[i][4]){
@@ -98,13 +100,13 @@ function effectPreview(s,c,n){
   case "discount":return scalar(v=>30*v/(v+20),"%","軽減");
   case "transcend":return scalar(v=>1+.12*Math.sqrt(eff(v)),"","鈍化÷");
   case "inherit":return scalar(v=>Math.floor(Math.sqrt(eff(v))),"Lv");
-  case "autoTap":return scalar(v=>.4*Math.sqrt(eff(v)),"回/s");
+  case "autoTap":return {current:"廃止",delta:"—"};
   default:return {current:l?"解放済":"未取得",delta:n?"解放":"—"};
  }
 }
 const encode=s=>JSON.stringify(s,(_,v)=>v===Z?null:v);
 function decode(raw){const x=JSON.parse(raw),s=fresh(),lv=(v,m)=>Number.isSafeInteger(v)&&v>=0&&v<=m;if(x?.version!==1)throw Error("試験データ形式不正");for(const k of ["orbs","runEarned","existence","lifetime"]){const n=x[k]===null?Z:x[k];if(!valid(n))throw Error("資源不正");s[k]=n}if(!Array.isArray(x.moment)||x.moment.length!==8||x.moment.some(v=>!lv(v,LIM))||!Array.isArray(x.engraving)||x.engraving.length!==12||x.engraving.some((v,i)=>!lv(v,E[i][3]==="feature"?1:LIM)))throw Error("Lv不正");if(!Array.isArray(x.sources)||x.sources.length!==30||!Number.isSafeInteger(x.front)||x.front< -1||x.front>Math.floor(MAX/4)-100)throw Error("源不正");for(let i=0;i<30;i++){const v=x.sources[i],r=x.front<i?-1:i+30*Math.floor((x.front-i)/30);if(v?.rank!==r||!lv(v.level,CAP)||(r===-1)!==(v.level===0))throw Error("循環不正")}for(const k of ["sourceUnlocked","engravingUnlocked","alternate"]){if(typeof x[k]!=="boolean")throw Error("解放不正");s[k]=x[k]}if(!s.sourceUnlocked&&x.front>=0||!s.engravingUnlocked&&x.engraving.some(Boolean))throw Error("未解放資産");for(const k of ["convergenceCount","combo","taps"]){if(!lv(x[k],LIM))throw Error("履歴不正");s[k]=x[k]}for(const k of ["lastManualAge","runAge","autoAge","autoCredit"]){if(!Number.isFinite(x[k])||x[k]<0)throw Error("時間不正");s[k]=x[k]}s.moment=x.moment.slice();s.engraving=x.engraving.slice();s.sources=x.sources.map(v=>({...v}));s.front=x.front;for(const k of ["master","moment","source","engraving","converge"]){if(typeof x.settings?.[k]!=="boolean")throw Error("設定不正");s.settings[k]=x.settings[k]}for(const k of ["moment","source","engraving"]){if(!["cheap","grade"].includes(x.settings?.priority?.[k]))throw Error("優先不正");s.settings.priority[k]=x.settings.priority[k]}if(!["time","earned"].includes(x.settings?.condition)||!Number.isFinite(x.settings.seconds)||x.settings.seconds<.1||!valid(x.settings.target)||x.settings.target===Z)throw Error("収束条件不正");s.settings.condition=x.settings.condition;s.settings.seconds=x.settings.seconds;s.settings.target=x.settings.target;return s}
 function grant(s,k,v){const n=parse(v);if(k==="orbs")earn(s,n);else if(k==="existence"&&s.engravingUnlocked){const e=add(s.existence,n);if(!valid(e))throw Error("範囲外");s.existence=e}else throw Error("初回収束が必要です")}
-return {Z,CAP,LIM,MAX,marks,M,E,eid,eff,el,own,add,sub,parse,fmt,fresh,encode,decode,earn,tap,tick,buy,buyAll,cards,key,quote,cost,unit,production,sourceOutput,expectedTap,autoRate,convergenceQuote,converge,effect,effectPreview,observe,autoConvergence,factor,comboFactor}
+return {Z,CAP,LIM,MAX,marks,M,E,eid,eff,el,own,add,sub,parse,fmt,fresh,encode,decode,earn,tap,tick,buy,buyAll,cards,key,quote,cost,unit,production,sourceOutput,expectedTap,engravingOrder,convergenceQuote,converge,effect,effectPreview,observe,autoConvergence,factor,comboFactor}
 }
 export const G=factory();

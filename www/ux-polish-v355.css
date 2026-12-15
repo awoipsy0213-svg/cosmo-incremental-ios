@@ -678,3 +678,58 @@ body:is(.low-power,.reduced-motion) #compactOrbHud #compactIncome{animation:none
 body.compact-campaign.has-common-info[data-ui-stage="existence"] :is(.world-header,.world-matrix,.matrix-spark){display:none!important}
 body.compact-campaign[data-ui-stage="existence"] #touchField[data-ux-feedback="milestone"] #uxPulse::after{border-color:#a6ddff}
 body.compact-campaign.has-common-info[data-ui-stage="existence"] #touchField.cosmic-scene::before{display:none!important}
+
+/* Engraving constellation. The existing purchase cards remain the transaction controls. */
+.engraving-atlas{margin:4px auto 12px;max-width:340px;color:#d9ecff}
+.engraving-orbit{
+ position:relative;width:min(100%,320px);aspect-ratio:1;margin:auto;isolation:isolate;
+ background:radial-gradient(circle,#303655 4%,#16243a 24%,#111a2b 62%,#0a1322 73%);
+ border:1px solid #8dafe14b;border-radius:50%;
+ box-shadow:inset 0 0 32px #7895ec1c;
+}
+.engraving-orbit::before{
+ content:"";position:absolute;inset:10%;border:1px solid #b9cfff30;border-radius:50%;
+ pointer-events:none;
+}
+.engraving-atlas [data-branch="cyan"]{--branch:#88e8e4}
+.engraving-atlas [data-branch="violet"]{--branch:#cdabf8}
+.engraving-atlas [data-branch="gold"]{--branch:#f5d38e}
+.engraving-ray{
+ position:absolute;left:50%;top:50%;width:39%;height:1px;
+ background:linear-gradient(90deg,transparent,var(--branch));opacity:.4;
+ transform-origin:left;transform:rotate(var(--angle));pointer-events:none;
+}
+.engraving-core,.engraving-node{
+ position:absolute;left:var(--x,50%);top:var(--y,50%);transform:translate(-50%,-50%);
+ display:grid;align-content:center;justify-items:center;text-align:center;
+}
+.engraving-core{
+ width:56px;height:56px;border-radius:50%;background:#192b47;
+ border:1px solid #acbdfb7a;box-shadow:0 0 20px #94b7ff49;font-size:14px;
+}
+.engraving-atlas .engraving-node{
+ box-sizing:border-box;width:44px;height:44px;padding:2px;border-radius:12px;
+ min-width:44px;min-height:44px;touch-action:manipulation;
+ border:1px solid #889db86b;background:#111c2e;color:#b4c5e1;
+}
+.engraving-atlas .engraving-node[data-node-status="ready"],
+.engraving-atlas .engraving-node[data-node-status="owned"]{
+ color:var(--branch);border-color:currentColor;
+}
+.engraving-atlas .engraving-node[data-node-status="owned"]{background:#29364b}
+.engraving-atlas .engraving-node span{line-height:15px}
+.engraving-atlas .engraving-node small{
+ width:100%;font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.engraving-legend{display:flex;justify-content:center;gap:10px;margin-block:7px;font-size:10px}
+.engraving-legend span{color:var(--branch)}
+.engraving-atlas>small{display:block;text-align:center}
+.compact-light .engraving-atlas{color:#273854}
+.compact-light .engraving-orbit{background:radial-gradient(circle,#faf7ff,#e0ebfc 66%,#d4ddf5)}
+.compact-light .engraving-core{background:#f5f8ff}
+.compact-light .engraving-legend span{color:#334972}
+.engraving-atlas .engraving-node::before{
+ content:attr(data-path);position:absolute;top:1px;right:3px;
+ font:600 8px/1 system-ui,sans-serif;color:inherit;
+}
+.engraving-order{margin-bottom:4px}
