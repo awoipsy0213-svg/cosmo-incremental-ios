@@ -32,7 +32,7 @@ try {
   await page.goto(base+"?compact=1&dev=1");
   await page.waitForFunction(()=>window.KOTOWARI_DEBUG?.state()?.compactEconomy);
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","moment"));
-  assert.equal(await page.locator("#buildLabel").textContent(),"3.67");
+  assert.equal(await page.locator("#buildLabel").textContent(),"3.68");
   assert.equal(await page.evaluate(()=>getComputedStyle(document.body).colorScheme),"dark");
   assert.match(await page.locator("[data-main-convergence-reward]").textContent(),/かけら|存在/);
   assert.ok(await page.locator("#compactOrbHud").isVisible());
@@ -96,7 +96,12 @@ try {
     assert.ok(result,"price and count must match current transaction quote for "+kind);
   };
   for(let i=0;i<4;i++){await checkQuotes("moment");await page.locator("#purchaseCycle").click();}
-  assert.ok(await page.locator("[data-c-cost] .compact-resource-glyph.orb").count()>0);
+  const coins=page.locator("[data-c-cost] .compact-resource-glyph.orb-cost");
+  assert.ok(await coins.count()>0);
+  assert.ok(await coins.evaluateAll(nodes=>nodes.every(n=>{
+    const icon=n.getBoundingClientRect(),price=n.closest("[data-c-cost]").getBoundingClientRect();
+    return icon.width>0&&icon.left>=price.left-1&&icon.right<=price.right+1&&icon.top>=price.top-1&&icon.bottom<=price.bottom+1;
+  })),"orb icons stay inside their prices");
 
   assert.ok(await page.locator(".compact-shared-existence").isVisible());
   assert.ok(await page.locator(".common-info-item").first().locator(".shared-glyph").isHidden());

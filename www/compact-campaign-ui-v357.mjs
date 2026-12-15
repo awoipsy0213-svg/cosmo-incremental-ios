@@ -26,7 +26,7 @@ export function patchCompactAmount(node,label){
  const segments=raw.split("・").map(part=>part.match(/^(存在|かけら|オーブ)(.+)$/));
  if(segments.every(Boolean)){
   node.classList.add("compact-resource-amount");
-  node.innerHTML=(prefix?'<span class="compact-amount-plus">+</span>':"")+segments.map((m,i)=>(i?'<span class="compact-resource-sr">・</span>':"")+'<span class="compact-amount-segment"><span class="compact-resource-glyph '+({存在:"existence",かけら:"shard",オーブ:"orb"}[m[1]])+'" aria-hidden="true"></span><span class="compact-resource-sr">'+m[1]+'</span><span class="compact-amount-value">'+esc(m[2])+'</span></span>').join("");
+  node.innerHTML=(prefix?'<span class="compact-amount-plus">+</span>':"")+segments.map((m,i)=>(i?'<span class="compact-resource-sr">・</span>':"")+'<span class="compact-amount-segment"><span class="compact-resource-glyph '+({存在:"existence",かけら:"shard",オーブ:"orb-cost"}[m[1]])+'" aria-hidden="true"></span><span class="compact-resource-sr">'+m[1]+'</span><span class="compact-amount-value">'+esc(m[2])+'</span></span>').join("");
  }else{
   node.classList.remove("compact-resource-amount");node.textContent=label;
  }
@@ -63,7 +63,7 @@ function engravingTree(c,cards){
  const owned=C.engravingOrder.filter(i=>c.engraving[i]).length;
  const history=c.engraving[4]?' <small>旧・自律の理 Lv.'+nf(c.engraving[4])+'（効果終了）</small>':"";
  return '<section class="engraving-atlas" aria-label="刻印スキルツリー"><div class="engraving-orbit">'+nodes+
-  '<div class="engraving-core"><strong>刻印</strong><small>'+owned+' / '+C.engravingOrder.length+'</small></div></div>'+
+  '<div class="engraving-core" style="--sweep:'+(360*owned/C.engravingOrder.length)+'deg"><strong>刻印</strong><small>'+owned+' / '+C.engravingOrder.length+'</small></div></div>'+
   '<div class="engraving-legend">'+engravingBranches.map(({name,color})=>'<span data-branch="'+color+'">'+name+'</span>').join("")+'</div><small class="engraving-order">番号順に解放</small>'+history+'</section>';
 }
 function jumpToEngraving(root,event){
