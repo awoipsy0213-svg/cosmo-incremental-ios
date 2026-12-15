@@ -373,7 +373,7 @@ body.compact-campaign #convergeMain[data-reward-ready="false"] .converge-gauge{o
 body.compact-campaign #convergeMain .converge-main-next [data-main-convergence-next]{font-variant-numeric:tabular-nums}
 
 /* v3.63: consistent currency glyphs and fixed two-line price/count cells. */
-.compact-resource-glyph.orb{border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7d9 8%,#f4d384 28%,#d79c47 65%,#97652b 95%);border:1px solid #b58b43}
+.compact-resource-glyph.orb-cost{border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7d9 8%,#f4d384 28%,#d79c47 65%,#97652b 95%);border:1px solid #b58b43}
 body.compact-campaign #sheetBody .compact-campaign-card{grid-template-columns:minmax(0,1fr) clamp(94px,30%,110px)}
 body.compact-campaign #sheetBody [data-compact-card-kind="engraving"]{grid-template-columns:minmax(0,1fr) clamp(108px,35%,126px)}
 body.compact-campaign #sheetBody .compact-campaign-buy [data-c-cost]{min-width:0;max-width:100%;font-variant-numeric:tabular-nums}
@@ -682,7 +682,7 @@ body.compact-campaign.has-common-info[data-ui-stage="existence"] #touchField.cos
 /* Engraving constellation. The existing purchase cards remain the transaction controls. */
 .engraving-atlas{margin:4px auto 12px;max-width:340px;color:#d9ecff}
 .engraving-orbit{
- position:relative;width:min(100%,320px);aspect-ratio:1;margin:auto;isolation:isolate;
+ position:relative;width:min(100%,clamp(264px,33dvh,304px));aspect-ratio:1;margin:auto;isolation:isolate;
  background:radial-gradient(circle,#303655 4%,#16243a 24%,#111a2b 62%,#0a1322 73%);
  border:1px solid #8dafe14b;border-radius:50%;
  box-shadow:inset 0 0 32px #7895ec1c;
@@ -719,7 +719,7 @@ body.compact-campaign.has-common-info[data-ui-stage="existence"] #touchField.cos
 .engraving-atlas .engraving-node[data-node-status="owned"]{background:#29364b}
 .engraving-atlas .engraving-node span{line-height:15px}
 .engraving-atlas .engraving-node small{
- width:100%;font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ width:100%;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .engraving-legend{display:flex;justify-content:center;gap:10px;margin-block:7px;font-size:10px}
 .engraving-legend span{color:var(--branch)}
@@ -733,3 +733,35 @@ body.compact-campaign.has-common-info[data-ui-stage="existence"] #touchField.cos
  font:600 8px/1 system-ui,sans-serif;color:inherit;
 }
 .engraving-order{margin-bottom:4px}
+
+/* Astrolabe: inner dial tracks ownership, outer arcs identify the three families. */
+.engraving-orbit::after,.engraving-core::before{
+ content:"";position:absolute;inset:20%;border-radius:50%;pointer-events:none;
+ background:conic-gradient(from -75deg,#88e8e4 0 127deg,transparent 127deg 131deg,
+ #cdabf8 131deg 225deg,transparent 225deg 229deg,#f5d38e 229deg 356deg,transparent 356deg);
+ mask:radial-gradient(closest-side,transparent calc(100% - 2px),black calc(100% - 1px));
+}
+.engraving-orbit::after{z-index:-1;opacity:.65}
+.engraving-core::before{
+ inset:-7px;background:conic-gradient(#70fff0,#b39eff var(--sweep),#829cc035 var(--sweep));
+}
+.engraving-core{
+ background:radial-gradient(ellipse at 35% 8%,#51618d,#222f51 48%,#081229);
+ color:#f3faff;box-shadow:inset 0 0 10px #90eaff4d,0 0 24px #8a95ff60;
+}
+.compact-light .engraving-core{color:#233357}
+.engraving-ray:has(+[data-node-status="owned"]){opacity:.9}
+.engraving-atlas .engraving-node{
+ padding:1px;gap:2px;border-radius:16px 7px;opacity:1;
+ background:linear-gradient(155deg,#233047,#0b1526 65%);color:#bac9df;
+}
+.engraving-atlas .engraving-node:is([data-node-status="owned"],[data-node-status="ready"]){
+ background:linear-gradient(155deg,color-mix(in srgb,var(--branch) 30%,#0a1629),#0c192d 70%);
+ box-shadow:inset 0 1px 3px #fff3,0 0 12px color-mix(in srgb,var(--branch) 22%,transparent);
+}
+.engraving-atlas .engraving-node[data-node-status="ready"]{outline:1px solid currentColor;outline-offset:2px}
+.engraving-atlas .engraving-node:focus-visible{outline:2px solid white;outline-offset:2px}
+.engraving-atlas .engraving-node:enabled:active{filter:brightness(1.45)}
+.engraving-atlas .engraving-node small{color:#eef6ff;letter-spacing:-.035em}
+.engraving-atlas .engraving-node::before{top:3px;font-size:9px}
+.engraving-atlas .engraving-node span{justify-self:start;margin-left:6px;font-size:13px}
