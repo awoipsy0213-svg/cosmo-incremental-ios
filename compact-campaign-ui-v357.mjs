@@ -151,6 +151,21 @@ export function patchCompactCards(root,s,kind,blocked=false,_force=false,decoded
 export const compactThresholdText=c=>c.settings.condition==="time"?String(c.settings.seconds):fromLog(c.settings.target).toString();
 const autoKeys=["moment","source","engraving","converge"];
 const autoOwned=(c,key)=>C.own(c,key==="converge"?"convergeAuto":key+"Auto");
+// Describe saved choices without changing purchases or exposing locked controls.
+export function compactPurchaseHint(c){
+ if(!autoOwned(c,"moment")||!autoOwned(c,"source"))return "";
+ if(!c.settings.master)return "一時停止中・個別設定は保持されます";
+ if(!c.settings.source)return "放置で源を育てるには、源の自動購入をオン";
+ if(!c.settings.moment)return "源に集中・タップ併用時は刹那もオンに";
+ return "放置時は刹那をオフにすると源に集中できます";
+}
+export function compactConvergenceHint(c){
+ if(!autoOwned(c,"converge"))return "";
+ if(!c.settings.master||!c.settings.converge)return "周回で100万オーブ以上が必要";
+ if(c.runEarned<6)return "周回100万オーブ待ち";
+ if(c.settings.condition==="earned")return c.runEarned<c.settings.target?"指定の周回獲得数待ち":"条件達成";
+ return c.autoAge+1e-9<c.settings.seconds?"指定時間待ち":"条件達成";
+}
 export function compactAutomationHTML(s,blocked,decoded=null){
  const c=decoded??unpack(s),disabled=blocked?" disabled":"";
  const switchHTML=(key,on,locked=false)=>'<span class="automation-toggle"><input type="checkbox" role="switch" data-compact-auto="'+key+'" aria-label="'+(locked?"未解放の自動化":{moment:"刹那",source:"源",engraving:"刻印",converge:"自動収束"}[key])+'"'+(on?" checked":"")+(blocked||locked?" disabled":"")+'></span>';
@@ -162,9 +177,10 @@ export function compactAutomationHTML(s,blocked,decoded=null){
  const con=C.own(c,"convergeAuto"),cond=c.settings.condition;
  const target=compactThresholdText(c);
  const master='<section class="automation-overview"><label class="automation-master-line" title="個別設定を保持したまま自動化を一時停止・再開"><strong>全体自動化</strong><span class="automation-toggle automation-master-toggle"><input type="checkbox" role="switch" data-auto-master aria-label="全体自動化"'+(c.settings.master?" checked":"")+disabled+'></span></label></section>';
- return master+row("moment","刹那")+row("source","源")+row("engraving","刻印")+
- '<div class="compact-campaign-auto-row compact-converge-row"><strong>'+(con?"自動収束":"？？？")+'</strong>'+switchHTML("converge",c.settings.converge,!con)+'</div>'+
- (con?'<div class="compact-campaign-condition"><select class="input-select" data-compact-condition aria-label="収束条件"'+disabled+'><option value="time"'+(cond==="time"?" selected":"")+'>時間（秒）</option><option value="earned"'+(cond==="earned"?" selected":"")+'>累計獲得数</option></select><label class="compact-threshold-field"><input class="input-select" data-compact-threshold type="text" inputmode="'+(cond==="time"?"decimal":"text")+'" autocomplete="off" spellcheck="false" aria-label="'+(cond==="time"?"収束間隔（秒）":"収束までの当周回獲得オーブ")+'" title="'+(cond==="time"?"0.1秒以上":"正の数値・指数表記可")+'" value="'+esc(target)+'"'+disabled+'><span aria-hidden="true">'+(cond==="time"?"秒":"オーブ")+'</span></label></div>':"");
+ return master+row("moment","刹那")+row("source","源")+
+ (compactPurchaseHint(c)?'<div class="compact-strategy" data-purchase-hint>'+compactPurchaseHint(c)+'</div>':"")+row("engraving","刻印")+
+ '<div class="compact-campaign-auto-row compact-converge-row"><strong>'+(con?"自動収束":"？？？")+'</strong>'+(con?'<small data-convergence-hint>'+compactConvergenceHint(c)+'</small>':"")+switchHTML("converge",c.settings.converge,!con)+'</div>'+
+ (con?'<div class="compact-campaign-condition"><select class="input-select" data-compact-condition aria-label="収束条件"'+disabled+'><option value="time"'+(cond==="time"?" selected":"")+'>時間（秒）</option><option value="earned"'+(cond==="earned"?" selected":"")+'>周回獲得数</option></select><label class="compact-threshold-field"><input class="input-select" data-compact-threshold type="text" inputmode="'+(cond==="time"?"decimal":"text")+'" autocomplete="off" spellcheck="false" aria-label="'+(cond==="time"?"収束間隔（秒）":"収束までの当周回獲得オーブ")+'" title="'+(cond==="time"?"0.1秒以上":"正の数値・指数表記可")+'" value="'+esc(target)+'"'+disabled+'><span aria-hidden="true">'+(cond==="time"?"秒":"オーブ")+'</span></label></div>':"");
 }
 
 // Only rebuild on an actual structure change (unlock or condition kind).
@@ -181,6 +197,8 @@ export function patchCompactAutomation(root,s,blocked){
   if(selector){const n=root.querySelector(selector);if(n&&!n.disabled)n.focus({preventScroll:true});}
  }
  const set=(node,prop,value)=>{if(node&&node[prop]!==value)node[prop]=value;};
+ set(root.querySelector("[data-purchase-hint]"),"textContent",compactPurchaseHint(c));
+ set(root.querySelector("[data-convergence-hint]"),"textContent",compactConvergenceHint(c));
  const master=root.querySelector("[data-auto-master]");
  set(master,"checked",c.settings.master);set(master,"disabled",!!blocked);
  for(const k of autoKeys){

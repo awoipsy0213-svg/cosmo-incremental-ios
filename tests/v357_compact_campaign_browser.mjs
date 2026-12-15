@@ -32,7 +32,7 @@ try {
   await page.goto(base+"?compact=1&dev=1");
   await page.waitForFunction(()=>window.KOTOWARI_DEBUG?.state()?.compactEconomy);
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","moment"));
-  assert.equal(await page.locator("#buildLabel").textContent(),"3.69");
+  assert.equal(await page.locator("#buildLabel").textContent(),"3.70");
   assert.equal(await page.evaluate(()=>getComputedStyle(document.body).colorScheme),"dark");
   assert.match(await page.locator("[data-main-convergence-reward]").textContent(),/かけら|存在/);
   assert.ok(await page.locator("#compactOrbHud").isVisible());
@@ -126,6 +126,11 @@ try {
   }
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("automation","auto-existence"));
   assert.equal(await page.locator("[data-compact-auto]").count(),4);
+  const hint=page.locator("[data-purchase-hint]");
+  assert.ok(await hint.evaluate(n=>n.scrollWidth<=n.clientWidth));
+  await page.locator('[data-compact-auto="source"]').check();
+  assert.match(await hint.textContent(),/源に集中/);
+  await page.locator('[data-compact-auto="source"]').uncheck();
   await page.locator("[data-auto-master]").uncheck();
   assert.equal(await page.evaluate(()=>window.KOTOWARI_DEBUG.state().compactEconomy.settings.master),false);
   // Master switch preserves individual settings and the same DOM controls.
