@@ -1,7 +1,7 @@
 import {compactCostLabel,compactOrbCost} from "../compact-campaign-ui-v357.mjs";
 import assert from "node:assert/strict";
 import * as G from "../game.mjs";
-import {C,unpack,fromLog,splitExistenceShards,formatShardAmount} from "../compact-campaign-v357.mjs";
+import {C,compactAdvance,unpack,fromLog,splitExistenceShards,formatShardAmount} from "../compact-campaign-v357.mjs";
 import {A} from "../numbers.mjs";
 import {SaveStore,KEYS,encode,decode} from "../save.mjs";
 const NOW=Date.now();
@@ -27,7 +27,7 @@ assert.equal(unpack(s).front,-1);
 assert.equal(s.convergenceCount,1);
 G.addOrbs(s,"1e200");
 assert.ok(G.converge(s).ok);
-for(let i=0;i<12;i++)assert.ok(G.buyCompact(s,"engraving","engraving:"+i,"1").ok,"engraving "+i);
+for(let i=0;i<12;i++)if(i!==4)assert.ok(G.buyCompact(s,"engraving","engraving:"+i,"1").ok,"engraving "+i);
 assert.ok(C.own(unpack(s),"bulk"));
 G.addOrbs(s,"1e100");
 const q=G.compactQuote(s,"moment","moment:0","MAX");
@@ -144,3 +144,26 @@ console.log("PASS pacing: monotone price, bulk cost, preserved production, previ
  assert.equal(compactCostLabel("engraving","0.05"),"かけら50");
  assert.equal(compactCostLabel("engraving","1.2341"),"存在1・かけら235");
  console.log("PASS v363 canonical price labels, integer orbs, conservative rounding and units");
+
+// Retired upgrades preserve their save slots, with neither output nor purchase.
+{
+ const legacy=C.fresh();
+ legacy.engravingUnlocked=true;
+ legacy.moment[6]=20;
+ legacy.engraving[4]=8;
+ legacy.orbs=C.parse("1e6");
+ const restored=C.decode(C.encode(legacy));
+ assert.equal(restored.moment[6],20);
+ assert.equal(restored.engraving[4],8);
+ assert.equal(C.buy(restored,"moment:6","1").count,0);
+ assert.equal(C.buy(restored,"engraving:4","1").count,0);
+ C.tick(restored,1);
+ assert.equal(restored.orbs,legacy.orbs);
+ compactAdvance(restored,10,10);
+ assert.equal(restored.orbs,legacy.orbs);
+ restored.sourceUnlocked=true;
+ restored.moment.fill(1);
+ restored.moment[6]=0;
+ restored.moment[7]=0;
+ assert.ok(C.cards(restored,"moment").some(row=>row.i===7&&row.ready));
+}

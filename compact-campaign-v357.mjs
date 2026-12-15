@@ -66,9 +66,8 @@ export function compactAdvance(c,gameSeconds,wallSeconds,sourceFactor=1){
  while(remain>1e-9){
   if(!auto()&&remain>1){
    // No upgrade or reset can occur inside this span. Production rates are constant.
-   const p=C.production(c),r=C.autoRate(c);
+   const p=C.production(c);
    if(p!==C.Z)C.earn(c,p+Math.log10(remain*sourceFactor));
-   if(r>0)C.earn(c,C.expectedTap(c)+Math.log10(remain*r*sourceFactor));
    c.runAge+=remain;c.lastManualAge+=remain;if(c.lastManualAge>1.2)c.combo=0;
    c.autoCredit=(c.autoCredit+remain)%1;remain=0;break;
   }

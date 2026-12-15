@@ -23,7 +23,7 @@ try {
     const G=await import("./game.mjs"),S=await import("./save.mjs");
     const now=Date.now(),s=G.createState(now,"normal",true);
     s.intro.complete=true;s.intro.touches=8;G.addOrbs(s,"1e200");G.converge(s);
-    for(let i=0;i<12;i++)if(!G.buyCompact(s,"engraving","engraving:"+i,"1").ok)throw Error("fixture engraving "+i);
+    for(let i=0;i<12;i++)if(i!==4)if(!G.buyCompact(s,"engraving","engraving:"+i,"1").ok)throw Error("fixture engraving "+i);
     G.addOrbs(s,"1e100");s.settings.confirmMaxPurchase=false;s.settings.confirmBulkPurchase=false;
     localStorage.setItem(S.KEYS.compact,S.encode(s,"fixture"));
     localStorage.setItem(S.KEYS.normal,S.encode(G.createState(now,"normal"),"old"));
@@ -32,7 +32,7 @@ try {
   await page.goto(base+"?compact=1&dev=1");
   await page.waitForFunction(()=>window.KOTOWARI_DEBUG?.state()?.compactEconomy);
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","moment"));
-  assert.equal(await page.locator("#buildLabel").textContent(),"3.66");
+  assert.equal(await page.locator("#buildLabel").textContent(),"3.67");
   assert.equal(await page.evaluate(()=>getComputedStyle(document.body).colorScheme),"dark");
   assert.match(await page.locator("[data-main-convergence-reward]").textContent(),/かけら|存在/);
   assert.ok(await page.locator("#compactOrbHud").isVisible());
@@ -103,6 +103,10 @@ try {
   await page.locator("[data-compact-buy]").first().click();
   assert.ok(await page.evaluate(()=>window.KOTOWARI_DEBUG.state().compactEconomy.moment[0]>3000));
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","engraving"));
+  assert.equal(await page.locator("[data-engraving-jump]").count(),11);
+  assert.equal(await page.locator("[data-engraving-jump='4']").count(),0);
+  await page.locator("[data-engraving-jump='0']").click();
+  assert.ok(await page.locator("[data-compact-card='engraving:0']").evaluate(el=>el.contains(document.activeElement)));
   assert.equal(await page.locator("[data-compact-card]").count(),12);
   assert.ok(await page.locator("[data-c-cost] .compact-resource-glyph").count()>0,"engraving uses resource icons");
   await checkQuotes("engraving");
