@@ -10,10 +10,10 @@ import {CONTENT} from "./content.mjs";
 import {PROPOSED,PLANET_EFFECT_PROPOSALS,resourcePrototype,trialPreview,boostTrialCost,proposedSourceSlots,FIRST_CONCEPT_PROPOSALS} from "./design-proposals.mjs";
 import {A,formatAmount,formatExistenceDisplay,formatExistenceHudDisplay,formatOrbAmount} from "./numbers.mjs";
 import * as G from "./game.mjs";
-import {C as Compact,unpack as compactState,compactProjection,splitExistenceShards,formatShardAmount} from "./compact-campaign-v357.mjs";
+import {fromLog as compactAmount,C as Compact,unpack as compactState,compactProjection,splitExistenceShards,formatShardAmount} from "./compact-campaign-v357.mjs";
 import {compactKind,patchCompactCards,compactAutomationHTML,patchCompactAmount,patchCompactAutomation,compactThresholdText,compactCostLabel} from "./compact-campaign-ui-v357.mjs";
 import {timeHexMarkup,patchTimeHex,timeHexFlowPanel,timeHexMiraclesPanel} from "./time-hex-v341.mjs";
-import {formatGrowthInt,growthCap,residueIntervalSeconds} from "./time-growth-v350.mjs";
+import {growthBonuses,formatGrowthInt,growthCap,residueIntervalSeconds} from "./time-growth-v350.mjs";
 import {engravingAutomationHTML,engravingPresetHTML} from "./engraving-v342-ui.mjs";
 import {SaveStore,KEYS,decode,encode} from "./save.mjs";
 import {shortDuration} from "./purchase-insights.mjs";
@@ -21,7 +21,7 @@ import {purchasePreview} from "./purchase-preview-v338.mjs";
 import {momentBrief,compactEffectValue} from "./purchase-clarity-v339.mjs";
 import {UNLOCK_COPY,uxSnapshot,uxChanges,unlockRatio,accumulateTapGain,guideSteps,residueSnapshot,residueGains,mergeResidueFeedback,residueFeedbackRows} from "./ux-polish-v355.mjs";
 
-const APP_RELEASE="3.68";
+const APP_RELEASE="3.69";
 const $=id=>document.getElementById(id);
 // Keep stable DOM nodes during idle refreshes; only owned display regions use this cache.
 const renderedHTML=new WeakMap();
@@ -458,7 +458,9 @@ function renderWorld(){
   stageScene.setAttribute("aria-label",isTime?"時の方向をタップして選択":currentStage==="universe"?"惑星の観測":currentStage==="life"?"生命の観測":"光へ干渉してオーブを生む");
   $("stageTitle").textContent=stage.name;
   $("activeStageTitle").textContent=`ステージ · ${stage.name}`;
-  const rate=G.production(state),tap=G.tapPower(state);
+  const compactView=compactMode?compactState(state):null;
+  const rate=compactView?compactAmount(Compact.production(compactView)):G.production(state);
+  const tap=compactView?compactAmount(Compact.nextTapPreview(compactView)):G.tapPower(state);
   // DEC-20261126-010: stage-local income, shown only when the corresponding gain is active.
   const income=$("compactIncome"),incomeActive=compactMode&&currentStage==="existence"&&state.intro.complete;
   const showTap=incomeActive&&A(tap).cmp(0)>0;
@@ -477,7 +479,9 @@ function renderWorld(){
     if(n.title!==label)n.title=label;
   };
   patchIncome("compactTapIncome",showTap,tap);
-  patchIncome("compactSourceIncome",showSource,rate);
+  // Rates are per game second. BOOST and time speed change the number of seconds.
+  const sourceBonus=showSource&&!income.hidden?growthBonuses(state,CONTENT.concepts).source:0;
+  patchIncome("compactSourceIncome",showSource,sourceBonus?rate.mul(1+sourceBonus):rate);
   const showShared=state.intro.complete;
   $("commonInfoBar").hidden=!showShared;
   document.body.classList.toggle("has-common-info",showShared);
@@ -561,14 +565,13 @@ function renderWorld(){
   ];
   patchHTML($("stageResourceList"),stageRows.map(([label,value])=>`<div class="stage-stat"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`).join(""));
   // Scene metadata is derived from existing saved state only; no mission or currency is fabricated.
-  const compactView=compactMode?compactState(state):null;
   const unlockedSourceCount=compactMode?Object.values(compactView.sources).filter(x=>x.level>0).length:CONTENT.sources.filter(x=>state.sources[x.id]?.level>0).length;
-  const unlockedMomentCount=compactMode?Object.values(compactView.moment).filter(x=>x>0).length:CONTENT.moment.filter(x=>state.moment[x.id]>0).length;
+  const unlockedMomentCount=compactMode?compactView.moment.filter((x,i)=>i!==6&&x>0).length:CONTENT.moment.filter(x=>state.moment[x.id]>0).length;
   const conceptsCount=Object.keys(state.time.concepts).length;
   const progress=currentStage==="time"?{done:conceptsCount,total:77,title:"認識した概念"}:
     currentStage==="universe"?{done:state.universe.discoveredResources.length,total:42,title:"発見した資源"}:
     currentStage==="life"?{done:0,total:0,title:"未知"}:
-    {done:(state.time.unlocked?unlockedSourceCount:0)+unlockedMomentCount,total:compactMode?(state.time.unlocked?38:8):state.time.unlocked?60:30,title:"強化した種類"};
+    {done:(state.time.unlocked?unlockedSourceCount:0)+unlockedMomentCount,total:compactMode?(state.time.unlocked?37:7):state.time.unlocked?60:30,title:"強化した種類"};
   patchText($("matrixCaption"),`${stage.name} のマトリクス`);
   patchText($("matrixSummary"),progress.total?`${progress.title} ${progress.done} / ${progress.total}`:"まだ観測できません");
   $("matrixFill").style.width=progress.total?`${Math.min(100,100*progress.done/progress.total).toFixed(1)}%`:"0%";

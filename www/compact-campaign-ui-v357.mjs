@@ -34,7 +34,7 @@ export function patchCompactAmount(node,label){
 }
 export const compactKind=sub=>({moment:"moment",sources:"source",engraving:"engraving"})[sub];
 const description=(k,c)=>k==="source"?"実質グレード "+nf(c.rank+1):(k==="moment"?C.M:C.E)[c.i][1];
-const roleLabel=(k,c)=>k==="source"?"":k==="moment"?["基礎タップ","タップ倍率","コンボ","会心率","会心倍率","追加獲得","自動タップ","生産転写"][c.i]:["タップ倍率","源倍率","収束報酬","","自動タップ","費用軽減","","","成長鈍化","初期Lv","",""][c.i];
+const roleLabel=(k,c)=>k==="source"?"":k==="moment"?["基礎タップ","タップ倍率","コンボ","会心率","会心倍率","追加獲得","自動タップ","生産転写"][c.i]:["タップ倍率","源倍率","収束報酬","機能","","費用軽減","機能","機能","鈍化緩和","初期Lv","機能","機能"][c.i];
 function rows(c,kind){return C.cards(c,kind).sort((a,b)=>a.rank-b.rank);}
 function markup(row,kind){return '<article class="compact-campaign-card" data-compact-card="'+esc(C.key(row))+'" data-compact-card-kind="'+kind+'"><div class="compact-campaign-info"><div class="compact-campaign-name"><div class="compact-name-label"><strong data-c-name></strong><small data-c-role></small></div><small data-c-level></small><small data-c-meta></small></div><div class="compact-campaign-effects"><span data-c-effect></span><span data-c-delta></span></div></div><button type="button" class="compact-campaign-buy" data-compact-buy="'+esc(C.key(row))+'" data-compact-kind="'+kind+'"><strong data-c-cost></strong><small data-c-count></small></button></article>';}
 const engravingBranches=[
@@ -75,6 +75,8 @@ function jumpToEngraving(root,event){
  const target=card.querySelector("button:not(:disabled)")??card;
  if(target===card)card.tabIndex=-1;
  target.focus({preventScroll:true});
+ root.querySelector("[data-tree-target]")?.removeAttribute("data-tree-target");
+ card.setAttribute("data-tree-target","");
 }
 export function patchCompactCards(root,s,kind,blocked=false,_force=false,decoded=null){
  const c=decoded??unpack(s),cards=rows(c,kind),signature=kind+":"+cards.map(row=>C.key(row)+":"+(row.fresh?1:0)).join(",");
@@ -84,13 +86,7 @@ export function patchCompactCards(root,s,kind,blocked=false,_force=false,decoded
   rebuilt=true;
   const top=root.dataset.compactSignature?.startsWith(kind+":")?root.scrollTop:0;
   root.innerHTML='<div class="compact-campaign-list" data-compact-list>'+(
-   kind==="engraving"&&c.engravingUnlocked?
-    (
-      [["growth","数値強化"],["feature","機能解放"]].map(([type,label])=>{
-       const items=cards.filter(x=>!x.fresh&&C.E[x.i][3]===type);
-       return items.length?'<div class="compact-campaign-section">'+label+'</div>'+items.map(x=>markup(x,kind)).join(""):"";
-      }).join("")+cards.filter(x=>x.fresh).map(x=>markup(x,kind)).join("")):
-     cards.map(x=>markup(x,kind)).join(""))+
+    cards.map(x=>markup(x,kind)).join(""))+
     (!cards.length?'<div class="automation-empty">'+(kind==="engraving"?"初回収束で解放":"未解放")+'</div>':"")+'</div>';
   if(kind==="engraving"&&c.engravingUnlocked){
    root.insertAdjacentHTML("afterbegin",engravingTree(c,cards));
@@ -110,7 +106,12 @@ export function patchCompactCards(root,s,kind,blocked=false,_force=false,decoded
   const lv=visible?"Lv."+nf(row.level)+"/"+(kind==="source"?"10,000":feature?"1":"∞"):"？？？";
   const effect=visible?C.effectPreview(c,row,q.count):{current:"？？？",delta:"？？？"};
   const next=done||feature?null:kind==="source"?(row.fresh&&row.breakthrough?1:C.marks.find(v=>v>row.level)):Math.min(row.max,row.level+10-row.level%10);
-  const meta=visible?(next===null||next===undefined?"—":"N "+nf(next)):"？？？";
+  const meta=visible?(next==null?"—":"次 "+nf(next)):"？？？";
+  // Keep the progress strip inside the existing card. Never reveal a hidden target.
+  const start=kind==="source"?(C.marks.filter(v=>v<=row.level).at(-1)??0):row.level-row.level%10;
+  const percent=done?100:next>start?100*(row.level-start)/(next-start):0;
+  const progress=visible&&!feature?percent.toFixed(2)+"%":"0%";
+  if(node.style.getPropertyValue("--level-progress")!==progress)node.style.setProperty("--level-progress",progress);
   node.classList.toggle("compact-campaign-locked",!visible);
   set(node,"[data-c-name]",name);set(node,"[data-c-role]",visible?roleLabel(kind,row):"");set(node,"[data-c-level]",lv);set(node,"[data-c-effect]",effect.current);set(node,"[data-c-delta]",effect.delta);set(node,"[data-c-meta]",meta);
   const detail=visible?name+" "+lv+" "+(kind==="source"?"次の節目":feature?"":"次の購入境界")+" "+meta+" / "+description(kind,row)+" / "+effect.current+" → 増分 "+effect.delta:"次の解放";
