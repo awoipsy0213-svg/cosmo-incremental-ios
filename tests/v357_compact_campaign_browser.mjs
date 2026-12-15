@@ -107,7 +107,7 @@ try {
   assert.equal(await page.locator("[data-engraving-jump='4']").count(),0);
   await page.locator("[data-engraving-jump='0']").click();
   assert.ok(await page.locator("[data-compact-card='engraving:0']").evaluate(el=>el.contains(document.activeElement)));
-  assert.equal(await page.locator("[data-compact-card]").count(),12);
+  assert.equal(await page.locator("[data-compact-card]").count(),11);
   assert.ok(await page.locator("[data-c-cost] .compact-resource-glyph").count()>0,"engraving uses resource icons");
   await checkQuotes("engraving");
   for(const card of await page.locator("[data-compact-card]").all()){

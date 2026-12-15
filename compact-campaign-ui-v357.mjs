@@ -49,12 +49,13 @@ function engravingTree(c,cards){
   const x=50+39*Math.cos(radians),y=50+39*Math.sin(radians);
   const row=cards.find(card=>card.i===i),owned=!!c.engraving[i];
   const shown=owned||!!row&&C.quote(c,row,"1").count>0;
-  const previous=C.engravingOrder[C.engravingOrder.indexOf(i)-1];
+  const sequence=C.engravingOrder.indexOf(i);
+  const previous=C.engravingOrder[sequence-1];
   const caption=shown?C.E[i][0]:"？？？";
   const status=owned?"取得済み":shown?"購入可能":row?"次の解放":"未解放";
   const path=shown&&previous!==undefined?"。前提 "+C.E[previous][0]:"";
   return '<i class="engraving-ray" data-branch="'+color+'" aria-hidden="true" style="--angle:'+degrees+'deg"></i>'+
-   '<button type="button" class="engraving-node" data-branch="'+color+'" data-engraving-jump="'+i+'"'+
+   '<button type="button" class="engraving-node" data-branch="'+color+'" data-engraving-jump="'+i+'" data-path="'+String(sequence+1).padStart(2,"0")+'"'+
    ' data-node-status="'+(owned?"owned":shown?"ready":row?"next":"locked")+'" style="--x:'+x.toFixed(2)+'%;--y:'+y.toFixed(2)+'%"'+
    ' aria-label="'+esc(name+"。"+caption+"。"+status+path)+'"'+(!row?" disabled":"")+'>'+
    '<span aria-hidden="true">'+(owned?"◆":shown?"✦":"◇")+'</span><small>'+esc(caption)+'</small></button>';
@@ -63,7 +64,7 @@ function engravingTree(c,cards){
  const history=c.engraving[4]?' <small>旧・自律の理 Lv.'+nf(c.engraving[4])+'（効果終了）</small>':"";
  return '<section class="engraving-atlas" aria-label="刻印スキルツリー"><div class="engraving-orbit">'+nodes+
   '<div class="engraving-core"><strong>刻印</strong><small>'+owned+' / '+C.engravingOrder.length+'</small></div></div>'+
-  '<div class="engraving-legend">'+engravingBranches.map(({name,color})=>'<span data-branch="'+color+'">'+name+'</span>').join("")+'</div>'+history+'</section>';
+  '<div class="engraving-legend">'+engravingBranches.map(({name,color})=>'<span data-branch="'+color+'">'+name+'</span>').join("")+'</div><small class="engraving-order">番号順に解放</small>'+history+'</section>';
 }
 function jumpToEngraving(root,event){
  const node=event.target.closest("[data-engraving-jump]");

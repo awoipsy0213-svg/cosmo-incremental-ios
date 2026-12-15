@@ -150,7 +150,7 @@ const CORE_HASHES = [
   "3a7a820cfb21166490310f9d61bc33641d67584f",
   "b1a16b1526a83cde8be719a9d9095825a2aea00f",
   "8cc8a30456d59ccd18b1cc0810e92dbf2979aedb",
-  "221fde0314cf4d9e7e8cb598562c665d6f374d79",
+  "2cacae7db621c527ab4484647fdfc28bb406d50c",
   "ed0c5c3a0a5607332d5ea7a208052a419e149213",
   "8158a7a10b57ab2e5b4f8df9718baa2b88c96e6d",
   "13fc01c6f1cace5462f314f4d019425fdc636d55",
@@ -179,7 +179,7 @@ const CORE_HASHES = [
   "30f6626cc056810975070bea1a77569affca700c",
   "358e5881fd731647d15d11653ef23e86064f0d05",
   "c4a64dcdb7ea31d088285b065e795283ba36415c",
-  "2d29af67868416924cc616da546e0a346777e78a"
+  "0fe7f7df3a1a48441c5355b2a786edd281675a0f"
 ];
 const CORE_BLOBS=Object.fromEntries(CORE_FILES.map((path,i)=>[path,CORE_HASHES[i]]));
 // Separate cache namespaces even when a future maintainer regenerates the

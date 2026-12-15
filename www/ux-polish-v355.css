@@ -728,3 +728,8 @@ body.compact-campaign.has-common-info[data-ui-stage="existence"] #touchField.cos
 .compact-light .engraving-orbit{background:radial-gradient(circle,#faf7ff,#e0ebfc 66%,#d4ddf5)}
 .compact-light .engraving-core{background:#f5f8ff}
 .compact-light .engraving-legend span{color:#334972}
+.engraving-atlas .engraving-node::before{
+ content:attr(data-path);position:absolute;top:1px;right:3px;
+ font:600 8px/1 system-ui,sans-serif;color:inherit;
+}
+.engraving-order{margin-bottom:4px}
