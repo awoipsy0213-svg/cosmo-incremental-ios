@@ -32,7 +32,7 @@ try {
   await page.goto(base+"?compact=1&dev=1");
   await page.waitForFunction(()=>window.KOTOWARI_DEBUG?.state()?.compactEconomy);
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","moment"));
-  assert.equal(await page.locator("#buildLabel").textContent(),"3.68");
+  assert.equal(await page.locator("#buildLabel").textContent(),"3.69");
   assert.equal(await page.evaluate(()=>getComputedStyle(document.body).colorScheme),"dark");
   assert.match(await page.locator("[data-main-convergence-reward]").textContent(),/かけら|存在/);
   assert.ok(await page.locator("#compactOrbHud").isVisible());
@@ -114,6 +114,9 @@ try {
   assert.ok(await page.locator("[data-compact-card='engraving:0']").evaluate(el=>el.contains(document.activeElement)));
   assert.equal(await page.locator("[data-compact-card]").count(),11);
   assert.ok(await page.locator("[data-c-cost] .compact-resource-glyph").count()>0,"engraving uses resource icons");
+  assert.deepEqual(await page.locator("[data-compact-card]").evaluateAll(nodes=>nodes.map(n=>n.dataset.compactCard)),
+   [0,1,2,3,5,6,7,8,9,10,11].map(i=>"engraving:"+i),"cards follow the numbered unlock path");
+  assert.equal(await page.locator("[data-tree-target]").getAttribute("data-compact-card"),"engraving:0");
   await checkQuotes("engraving");
   for(const card of await page.locator("[data-compact-card]").all()){
     const box=await card.boundingBox();assert.ok(box&&Math.abs(box.height-50)<=1,"50px fixed card "+width);

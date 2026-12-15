@@ -765,3 +765,30 @@ body.compact-campaign.has-common-info[data-ui-stage="existence"] #touchField.cos
 .engraving-atlas .engraving-node small{color:#eef6ff;letter-spacing:-.035em}
 .engraving-atlas .engraving-node::before{top:3px;font-size:9px}
 .engraving-atlas .engraving-node span{justify-self:start;margin-left:6px;font-size:13px}
+
+/* Progress uses only the card's existing inset, with no layout shift. */
+body.compact-campaign #sheetBody .compact-campaign-info{
+ position:relative;height:42px;
+}
+.compact-campaign-info::after{
+ content:"";position:absolute;bottom:0;left:0;height:2px;
+ width:var(--level-progress,0%);pointer-events:none;border-radius:2px;
+ background:linear-gradient(90deg,#597bdb,#76f4e1);
+}
+[data-compact-card-kind="engraving"] .compact-campaign-info::after{
+ background:linear-gradient(90deg,#7664db,#e8befc);
+}
+.compact-light .compact-campaign-info::after{background:#4054b4}
+body.compact-campaign #sheetBody .compact-campaign-card[data-tree-target]:focus-within{
+ outline:2px solid #b7a6ff;outline-offset:-2px;
+}
+body.compact-light #sheetBody .compact-campaign-card[data-tree-target]:focus-within{outline-color:#553db3}
+body.compact-campaign:not(.compact-light) #compactOrbHud #compactIncome{
+ background:linear-gradient(135deg,#223955ed,#0b1629f5);
+ border-color:#89cad89e;box-shadow:inset 0 1px #d7faff26,0 6px 20px #03081880;
+}
+#compactOrbHud .compact-income-item small{font-size:10px;line-height:12px}
+#compactOrbHud .compact-income-item strong{font-size:14px;line-height:16px}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.low-power,.reduced-motion) .compact-campaign-info::after{transition:width .16s ease-out}
+}

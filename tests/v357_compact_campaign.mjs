@@ -167,3 +167,21 @@ console.log("PASS pacing: monotone price, bulk cost, preserved production, previ
  restored.moment[7]=0;
  assert.ok(C.cards(restored,"moment").some(row=>row.i===7&&row.ready));
 }
+
+// Compare the DPS readout with both possible outcomes of the next real tap.
+{
+ const c=C.fresh();
+ c.moment[2]=16;c.combo=19;c.lastManualAge=.5;c.moment[5]=1;c.taps=9;
+ close(10**C.nextTapPreview(c),3.075,"combo and tenth tap");
+ c.moment[3]=60;c.moment[4]=10;c.moment[7]=5;c.sourceUnlocked=true;
+ c.front=0;c.sources[0]={rank:0,level:50};
+ for(const age of [.5,1.2,1.21]){
+  c.lastManualAge=age;
+  const before=C.encode(c),preview=10**C.nextTapPreview(c);
+  assert.equal(C.encode(c),before);
+  const result=rng=>10**C.tap(C.decode(before),()=>rng).gain;
+  close(preview,.325*result(0)+.675*result(.99),"critical expectation and linked production");
+ }
+ assert.equal(C.effect(c,{kind:"engraving",i:4,level:3}),"廃止");
+ console.log("PASS v369 next tap expectation, combo timeout, reflection and linked income");
+}
