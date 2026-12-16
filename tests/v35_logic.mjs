@@ -48,7 +48,8 @@ test(Math.abs(A(planet(lab).stats.temperature).toNumber()-.9)<1e-9,'dual temp');
 ret=invest(lab,'UR1_07',10);test(ret.ok,'gravity investment');
 ret=invest(lab,'UR1_05',10);test(ret.ok,'activity investment');
 const facts=naturalGrowthFactors(planet(lab).stats);test(facts.gravity>=1&&facts.activity>=1,'bounded natural growth');
-lab.lastWall=timestamp;const beforeMass=A(planet(lab).stats.mass).toNumber();advance(lab,timestamp+10000,{offline:false});
+// Exercise natural growth without the unrelated random planet collapse.
+lab.lastWall=timestamp;const beforeMass=A(planet(lab).stats.mass).toNumber();advance(lab,timestamp+10000,{offline:false,rng:()=>.999999});
 test(A(planet(lab).stats.mass).toNumber()>beforeMass,'natural mass growth');
 test(trialPreview('density',100)>1,'density preview growth');
 test(trialPreview('magnetism',500)<=1,'magnetism preview resistance');

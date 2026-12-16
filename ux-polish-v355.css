@@ -842,3 +842,30 @@ body.compact-campaign:not(.compact-light)[data-ui-stage="existence"] #touchField
  conic-gradient(from 200deg,#172641,#325b8c,#56c9ca,#315484,#61549f,#172641) !important;
  box-shadow:inset 0 0 16px #a8fffbb0,0 0 26px #57f5eb68,0 0 52px #6f6cff4d !important;
 }
+
+/* Tap receipt sits just below the balance, with space for open DPS. */
+body.compact-campaign[data-ui-stage="existence"] #uxGain{
+ top:max(48px,16%);box-sizing:border-box;max-width:82%;
+ border:1px solid #7dcde455;border-radius:15px;
+ padding:3px 11px;background:#f2f6ffed;color:#233558;text-shadow:none;
+}
+body.compact-campaign[data-ui-stage="existence"]:not(.compact-light) #uxGain{
+ color:#cafff9;background:linear-gradient(110deg,#102c40f5,#18223cf5);
+ border-color:#85eceb66;box-shadow:inset 0 1px #e5ffff20,0 3px 12px #01081c66;
+}
+body.compact-campaign #uxGain:not([hidden]){display:flex;gap:7px;align-items:center}
+body.compact-campaign #uxGainEffects:empty{display:none}
+body.compact-campaign #uxGainEffects{flex-shrink:0;font-size:11px;font-weight:700}
+body.compact-campaign:not(.compact-light) #uxGainEffects{color:#e5cbff}
+body.compact-campaign #uxGainValue{font-size:clamp(13px,3.7vw,16px);line-height:17px}
+body.compact-campaign #compactOrbHud:has(#compactDpsToggle[aria-expanded="true"])~#touchField #uxGain{
+ left:76%;max-width:44%;padding-inline:6px;gap:3px;
+}
+body.compact-campaign #compactOrbHud:has(#compactDpsToggle[aria-expanded="true"])~#touchField #uxGainEffects{font-size:10px}
+body.compact-campaign[data-ui-stage="existence"]:not(.compact-light) #sheetHandle{
+ background:linear-gradient(110deg,#193450,#101c34 56%,#272449) !important;
+}
+body.compact-campaign[data-ui-stage="existence"]:not(.compact-light) #childTabs button.active{
+ background:linear-gradient(160deg,#1d4b5d,#18213d) !important;
+ box-shadow:inset 0 -2px #78ece5,inset 0 1px #d9faff44 !important;
+}

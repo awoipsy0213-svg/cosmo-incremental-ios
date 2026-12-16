@@ -21,7 +21,7 @@ import {purchasePreview} from "./purchase-preview-v338.mjs";
 import {momentBrief,compactEffectValue} from "./purchase-clarity-v339.mjs";
 import {UNLOCK_COPY,uxSnapshot,uxChanges,unlockRatio,accumulateTapGain,guideSteps,residueSnapshot,residueGains,mergeResidueFeedback,residueFeedbackRows} from "./ux-polish-v355.mjs";
 
-const APP_RELEASE="3.71";
+const APP_RELEASE="3.72";
 const $=id=>document.getElementById(id);
 // Keep stable DOM nodes during idle refreshes; only owned display regions use this cache.
 const renderedHTML=new WeakMap();
@@ -501,7 +501,9 @@ function renderWorld(){
       patchAttr(button,"aria-label",label+" "+formatted+unit+"。詳細を開く");
     }
   }
-  const combo=G.momentComboView(state);
+  const combo=compactView?{combo:compactView.combo,window:1200,
+    remaining:Math.max(0,1.2-compactView.lastManualAge)*1000,
+    multiplier:Compact.comboFactor(compactView),stored:"0"}:G.momentComboView(state);
   const run=$("hudRunCount");if(run)patchText(run,state.convergenceCount.toLocaleString("ja-JP"));
   const ratio=combo.window>0?Math.round(Math.max(0,Math.min(100,100*combo.remaining/combo.window))):0;
   const streak=$("compactCombo");
@@ -1566,11 +1568,12 @@ function wave(x,y,gain,meta=null){
   for(const [id,name] of [["wave","余波"],["echo","反響"],["chain","連鎖"],["double","二重"],["released","蓄積放出"]]){
     if(meta?.components?.[id]&&A(meta.components[id]).cmp(0)>0)labels.push(name);
   }
+  if(compactMode&&meta?.chain)labels.push("反響");
   if(meta?.crit)labels.push("CRIT");
   if(meta?.miracle)labels.push("奇跡");
   uxGainBatch=accumulateTapGain(uxGainBatch,gain,Date.now(),labels);
   $("uxGainValue").textContent="+"+o(uxGainBatch.amount)+(uxGainBatch.count>1?" · "+uxGainBatch.count+"回":"");
-  $("uxGainEffects").textContent=uxGainBatch.labels.slice(0,3).join(" · ");
+  patchText($("uxGainEffects"),uxGainBatch.labels.slice(0,3).join(" · "));
   $("uxGain").hidden=false;
   clearTimeout(uxGainTimer);
   uxGainTimer=setTimeout(()=>{$("uxGain").hidden=true;uxGainBatch=null;},900);
