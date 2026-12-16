@@ -234,3 +234,23 @@ for(const mode of ["1","MAX","grade","cheap","auto"]){
  assert.equal(C.buyAll(low,"moment").count,0);
  assert.equal(C.buy(low,"moment:0","1").count,0);
 }
+
+{
+ const c=C.fresh();
+ c.moment[1]=1;
+ close(10**C.tap(c,()=>.8).gain,1.14,"interference Lv1");
+ const row=C.cards(c,"moment").find(x=>x.i===1);
+ assert.equal(C.effect(c,row),"×1.14");
+ assert.equal(C.effectPreview(c,row,3).current,"×1.14");
+ const {seriesCost}=await import("../numbers.mjs");
+ for(const n of [1,2,3,10,100,1000,1e6,1e9,1e11]){
+  const amount=seriesCost("1000000",1.2,0,n);
+  c.runEarned=C.parse(amount.toString());
+  assert.equal(C.convergenceQuote(c).steps,n,"convergence step "+n);
+  c.runEarned-=Math.max(1e-11,4*Number.EPSILON*c.runEarned);
+  assert.equal(C.convergenceQuote(c).steps,n-1);
+ }
+ c.runEarned=C.parse("2199999.9999");
+ assert.equal(C.convergenceQuote(c).steps,1);
+ console.log("PASS v372 interference and geometric reward thresholds");
+}

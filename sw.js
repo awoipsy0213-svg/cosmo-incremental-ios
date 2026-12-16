@@ -1,7 +1,7 @@
 /* Versioned, scope-specific cache. Does not delete saves or another app's cache. */
 const VERSION = "3.50.0-time-residue";
-const UI_REVISION = "-engraving-v342-grade-v343-existence-v344-balance-v351-balance-v352-save-v353-unlock-v354-pwa-v3541-ux-v355-guide-hud-v3551-worlds-v356-comfort-v356-time-integrity-v3561-automation-compact-v3562-campaign-v357-obsidian-v358-density-pacing-shards-theme-v359-wallet-default-v360-polish-v361-auto-controls-v362-price-display-v363-orbital-ui-v364-mobile-deck-v365-compact-hud-v366-engraving-tree-v367-prism-v368-resonance-v369-auto-v370-aurora-v371";
-const APP_RELEASE = "3.71";
+const UI_REVISION = "-engraving-v342-grade-v343-existence-v344-balance-v351-balance-v352-save-v353-unlock-v354-pwa-v3541-ux-v355-guide-hud-v3551-worlds-v356-comfort-v356-time-integrity-v3561-automation-compact-v3562-campaign-v357-obsidian-v358-density-pacing-shards-theme-v359-wallet-default-v360-polish-v361-auto-controls-v362-price-display-v363-orbital-ui-v364-mobile-deck-v365-compact-hud-v366-engraving-tree-v367-prism-v368-resonance-v369-auto-v370-aurora-v371-echo-v372";
+const APP_RELEASE = "3.72";
 const PREFIX = "kotowari-handoff:" + new URL(self.registration.scope).pathname + ":";
 const RELATIVE = [
   "index.html",
@@ -131,7 +131,7 @@ const CORE_FILES = [
 // for coherence with the checked-out Git tree, not as a trust signature.
 // Regenerate with scripts/pwa-integrity.mjs --write after changing core files.
 const CORE_HASHES = [
-  "e27d38e47b8e3ee92b55373e97f63578edef7295",
+  "e72453e633532fe99dbed5f95f3fe27a356b7f4c",
   "fa06847001eeeb5e8d0a272eef073fb4a3516454",
   "ca7a7a642f7385b502be1608d03c1d56c048890c",
   "ab5d561ffe0c982877ef7f8840564bd7d7e73a2a",
@@ -150,7 +150,7 @@ const CORE_HASHES = [
   "3a7a820cfb21166490310f9d61bc33641d67584f",
   "b1a16b1526a83cde8be719a9d9095825a2aea00f",
   "8cc8a30456d59ccd18b1cc0810e92dbf2979aedb",
-  "c5ecc674accc20994e16b400a2bc47152807f181",
+  "9e75157f353024b230f0615595a7ea115b11645a",
   "ed0c5c3a0a5607332d5ea7a208052a419e149213",
   "8158a7a10b57ab2e5b4f8df9718baa2b88c96e6d",
   "13fc01c6f1cace5462f314f4d019425fdc636d55",
@@ -175,9 +175,9 @@ const CORE_HASHES = [
   "d9941f8ef3570618aa72b25f018f7970a67b1141",
   "efde0525da1a3c30b4dc15037beb7b4d78de6589",
   "a31fabd7b98170cbee8e9eaab007c7112454d2c5",
-  "0078754d8118381e806b232d6e6f6f55dc4722c5",
+  "2efaf982ed9b84e96657ea4fa67e5248ef140c2d",
   "30f6626cc056810975070bea1a77569affca700c",
-  "99d22afaa1087496fd697c19de9e2a21a6900102",
+  "2bd5930fb236d79f2aa875b41293de170f911569",
   "c4a64dcdb7ea31d088285b065e795283ba36415c",
   "6c2c29e18e67c9208069f9aa5e5094a4c63a6e05"
 ];

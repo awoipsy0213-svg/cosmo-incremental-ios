@@ -43,7 +43,8 @@ const critRate=s=>.65*s.moment[3]/(s.moment[3]+60),critMulti=s=>2+.16*Math.sqrt(
 // nor prerequisites, even when an older save has a recorded level.
 const retired=(kind,index)=>(kind==="moment"&&index===6)||(kind==="engraving"&&index===4);
 const engravingOrder=E.flatMap((_,i)=>retired("engraving",i)?[]:[i]);
-const tapBase=s=>lg((1+2*s.moment[0])*(1+.12*Math.sqrt(s.moment[1]))*factor(s)*(1+.06*eff(el(s,"tap"))));
+const interference=level=>1+.14*Math.sqrt(level);
+const tapBase=s=>lg((1+2*s.moment[0])*interference(s.moment[1])*factor(s)*(1+.06*eff(el(s,"tap"))));
 const comboFactor=(s,count=s.combo)=>1+.25*Math.sqrt(s.moment[2])*count/(count+20),linked=s=>link(s)>0?production(s)+lg(link(s)):Z;
 // Preview the next manual input without advancing the combo or rolling a critical hit.
 const nextCombo=s=>s.lastManualAge<=1.2?Math.min(LIM,s.combo+1):1;
@@ -74,7 +75,17 @@ function apply(s,c,n){if(!Number.isSafeInteger(n)||n<=0||c.level+n>c.max)throw E
 function buy(s,id,mode="MAX"){const c=cards(s,id.split(":")[0]).find(x=>key(x)===id);if(!c)return {count:0,cost:Z};const q=quote(s,c,mode);if(q.count){debit(s,c.kind,q.cost);apply(s,c,q.count)}return q}
 function buyAll(s,k,priority="grade"){let count=0,spent=Z,iterations=0;for(;;){const w=wallet(s,k),a=cards(s,k,{automatic:true}).filter(c=>c.ready&&c.level<c.max&&covers(w,unit(s,c)));if(!a.length)break;a.sort(priority==="grade"?(x,y)=>y.rank-x.rank:(x,y)=>unit(s,x)-unit(s,y)||x.rank-y.rank);const c=a[0];if(priority==="cheap"&&iterations>=64&&a.length>1&&!c.fresh){const old=a.filter(x=>!x.fresh),next=a.find(x=>x.fresh),ceiling=next?Math.min(w,unit(s,next)):w;const evaluate=t=>{const ns=old.map(x=>bound(x.max-x.level,n=>{const u=unit(s,x,x.level+n-1);return u<=t&&(!next||u<unit(s,next))}));return {ns,v:sum(old.map((x,i)=>cost(s,x,ns[i])))}};let lo=unit(s,c)-1,hi=ceiling,best=evaluate(lo),v=evaluate(hi);if(covers(w,v.v))best=v;else for(let j=0;j<52;j++){const mid=lo+(hi-lo)/2;if(mid===lo||mid===hi)break;v=evaluate(mid);if(covers(w,v.v)){lo=mid;best=v}else hi=mid}if(best.ns.some(Boolean)){debit(s,k,best.v);old.forEach((x,i)=>{if(best.ns[i]){apply(s,x,best.ns[i]);count+=best.ns[i]}});spent=add(spent,best.v);iterations++;continue}}
 let limit=c.max-c.level;if(priority==="cheap"){if(c.fresh)limit=1;else if(a[1])limit=Math.max(1,bound(limit,n=>unit(s,c,c.level+n-1)<unit(s,a[1])))}const q=quote(s,c,"MAX",limit);if(!q.count)throw Error("購入見積不一致");debit(s,k,q.cost);apply(s,c,q.count);spent=add(spent,q.cost);count+=q.count;iterations++}return {count,spent,iterations}}
-function convergenceQuote(s){if(s.runEarned<6)return {steps:0,reward:Z};const n=Math.min(LIM,Math.floor(add(0,s.runEarned-6+lg(.2))/lg(1.2)+1e-10));return {steps:n,reward:n>0?lg(.001*n*(1+.08*eff(el(s,"reward")))):Z}}
+// Invert the geometric sum, then check adjacent thresholds in log space.
+// A fixed epsilon on the step count can pay early or miss large thresholds.
+const stepGrowth=lg(1.2);
+const thresholdLog=n=>lg(5e6)+sub(n*stepGrowth,0);
+function convergenceQuote(s){
+ if(s.runEarned<6)return {steps:0,reward:Z};
+ let n=Math.max(1,Math.floor(add(0,s.runEarned-6+lg(.2))/stepGrowth));
+ if(!covers(s.runEarned,thresholdLog(n)))n--;
+ else if(covers(s.runEarned,thresholdLog(n+1)))n++;
+ return {steps:n,reward:lg(.001*n*(1+.08*eff(el(s,"reward"))))};
+}
 function converge(s){const q=convergenceQuote(s);if(!q.steps)return false;record(s,"convergence",q);record(s,"spent",s.orbs);s.existence=add(s.existence,q.reward);s.lifetime=add(s.lifetime,q.reward);s.engravingUnlocked=true;s.convergenceCount=Math.min(LIM,s.convergenceCount+1);s.orbs=s.runEarned=Z;s.moment.fill(0);s.sources=Array.from({length:30},()=>({rank:-1,level:0}));s.front=-1;const start=Math.floor(Math.sqrt(eff(el(s,"inherit"))));s.moment[0]=start;if(start&&s.sourceUnlocked){s.front=0;s.sources[0]={rank:0,level:Math.min(CAP,start)}}s.combo=s.taps=s.runAge=s.autoAge=s.autoCredit=0;s.lastManualAge=99;return true}
 function automate(s){if(!s.settings.master)return;const order=s.alternate?["source","moment"]:["moment","source"];s.alternate=!s.alternate;for(const k of order)if(s.settings[k]&&own(s,k==="source"?"sourceAuto":"momentAuto"))buyAll(s,k,s.settings.priority[k]);if(s.settings.engraving&&own(s,"engravingAuto"))buyAll(s,"engraving",s.settings.priority.engraving)}
 // Production and auto purchases use game seconds; auto-convergence uses
@@ -92,7 +103,7 @@ function autoConvergence(s,t){
   if(due&&convergenceQuote(s).steps)converge(s);
  }
 }
-function effect(s,c){const l=c.level,i=c.i;if(c.kind==="source")return fmt(sourceOutput(s,c.rank,l))+" / 秒";if(c.kind==="moment")return [fmt(lg(1+2*l))+" / 基礎タップ","×"+(1+.12*Math.sqrt(l)).toFixed(2),"最大 ×"+(1+.25*Math.sqrt(l)).toFixed(2),(100*critRate(s)).toFixed(1)+"%","×"+critMulti(s).toFixed(2),"10回ごと ×"+(l?1+echo(s):1).toFixed(2),"廃止",link(s).toFixed(4)+"秒分 / タップ"][i];const e=eff(l);switch(E[i][4]){case "tap":case "source":return "×"+(1+.06*e).toFixed(3);case "reward":return "×"+(1+.08*e).toFixed(3);case "discount":return "−"+((1-discount(s))*100).toFixed(2)+"%";case "transcend":return "鈍化係数 ÷"+(1+.12*Math.sqrt(e)).toFixed(3);case "inherit":return "初期 Lv."+Math.floor(Math.sqrt(e));case "autoTap":return "廃止";default:return l?"解放済み":"未取得"}}
+function effect(s,c){const l=c.level,i=c.i;if(c.kind==="source")return fmt(sourceOutput(s,c.rank,l))+" / 秒";if(c.kind==="moment")return [fmt(lg(1+2*l))+" / 基礎タップ","×"+interference(l).toFixed(2),"最大 ×"+(1+.25*Math.sqrt(l)).toFixed(2),(100*critRate(s)).toFixed(1)+"%","×"+critMulti(s).toFixed(2),"10回ごと ×"+(l?1+echo(s):1).toFixed(2),"廃止",link(s).toFixed(4)+"秒分 / タップ"][i];const e=eff(l);switch(E[i][4]){case "tap":case "source":return "×"+(1+.06*e).toFixed(3);case "reward":return "×"+(1+.08*e).toFixed(3);case "discount":return "−"+((1-discount(s))*100).toFixed(2)+"%";case "transcend":return "鈍化係数 ÷"+(1+.12*Math.sqrt(e)).toFixed(3);case "inherit":return "初期 Lv."+Math.floor(Math.sqrt(e));case "autoTap":return "廃止";default:return l?"解放済み":"未取得"}}
 // Pure card quote: no purchase, RNG, save or observer side effects.
 function effectPreview(s,c,n){
  const l=c.level,after=l+n,i=c.i;
@@ -105,7 +116,7 @@ function effectPreview(s,c,n){
  }
  if(c.kind==="moment"){
   if(i===0)return {current:fmt(lg(1+2*l))+"/tap",delta:n?"+"+fmt(lg(2*n))+"/tap":"—"};
-  if(i===1)return scalar(v=>1+.12*Math.sqrt(v),"","×");
+  if(i===1)return scalar(interference,"","×");
   if(i===2)return scalar(v=>1+.25*Math.sqrt(v),"","最大×");
   if(i===3)return scalar(v=>65*v/(v+60),"%");
   if(i===4)return scalar(v=>2+.16*Math.sqrt(v),"","×");
