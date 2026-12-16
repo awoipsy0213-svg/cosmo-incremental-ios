@@ -204,3 +204,33 @@ console.log("PASS pacing: monotone price, bulk cost, preserved production, previ
  c.settings.master=false;assert.match(hint(c),/一時停止/);
  console.log("PASS v370 automation hints preserve settings and hidden upgrades");
 }
+
+{
+ const c=C.fresh();
+ for(let i=0;i<400;i++)C.earn(c,Math.log10(2500));
+ assert.equal(c.sourceUnlocked,true);
+ assert.equal(C.convergenceQuote(c).steps,1);
+ const below=C.fresh();C.earn(below,Math.log10(999999.99999));
+ assert.equal(below.sourceUnlocked,false);assert.equal(C.convergenceQuote(below).steps,0);
+ close(10**C.sourceOutput(c,0,1),1,"first source");
+ for(let l=2;l<=C.CAP;l++)assert.ok(C.sourceOutput(c,0,l)>C.sourceOutput(c,0,l-1),"first source Lv"+l);
+ const price=C.unit(c,C.cards(c,"source")[0]);
+ close(10**price,75,"unchanged initial price");
+ assert.equal(C.buy(c,"source:0","1").count,1);
+ close(10**C.production(c),1,"initial production");
+ assert.deepEqual(C.decode(C.encode(c)),c);
+ console.log("PASS v371 first source 10000 levels, exact threshold, save roundtrip");
+}
+for(const mode of ["1","MAX","grade","cheap","auto"]){
+ const c=C.fresh();
+ for(let i=0;i<5;i++)C.tap(c,()=>.9);
+ assert.equal(C.quote(c,C.cards(c,"moment")[0],"1").count,1);
+ if(mode==="auto"){
+  c.engravingUnlocked=true;c.engraving[C.eid.momentAuto]=1;c.settings.moment=true;C.tick(c,1);
+ }else if(["cheap","grade"].includes(mode))C.buyAll(c,"moment",mode);
+ else C.buy(c,"moment:0",mode);
+ assert.equal(c.moment[0],1);assert.equal(c.orbs,C.Z);
+ const low=C.fresh();C.earn(low,Math.log10(4.99999999));
+ assert.equal(C.buyAll(low,"moment").count,0);
+ assert.equal(C.buy(low,"moment:0","1").count,0);
+}

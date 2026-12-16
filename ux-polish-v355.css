@@ -805,3 +805,40 @@ body.compact-campaign:not(.compact-light) #compactOrbHud #compactIncome{
  overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;
 }
 .compact-light :is(.compact-strategy,[data-convergence-hint]){color:#334977}
+
+/* Aurora — the live multiplier shares the wallet's reserved right margin. */
+#compactCombo{
+ position:absolute;right:max(5px,env(safe-area-inset-right));top:1px;
+ width:46px;height:44px;box-sizing:border-box;pointer-events:none;
+ border:1px solid #bea5ff70;border-radius:12px 5px;
+ background:linear-gradient(145deg,#433461,#0c1d37);color:#ede4ff;
+ font-variant-numeric:tabular-nums;text-align:center;overflow:hidden;
+}
+#compactCombo:not([hidden]){display:grid;align-content:center;gap:2px}
+#compactCombo small{font-size:9px;line-height:11px}
+#compactCombo strong{font-size:11px;line-height:14px;overflow:hidden;text-overflow:ellipsis}
+#compactCombo::after{content:"";width:var(--remaining);height:2px;background:linear-gradient(90deg,#79ffea,#cea5ff)}
+body.compact-campaign:not(.compact-light)[data-ui-stage="existence"] #compactDpsToggle{
+ background:linear-gradient(145deg,#284964,#101c33 80%);border-radius:5px 12px;
+ border-color:#92e8ff87;box-shadow:inset 0 1px #e7fffd33;
+}
+body.compact-campaign:not(.compact-light)[data-ui-stage="existence"] #compactOrbBalance{
+ color:#f2fcff;text-shadow:0 0 16px #70e7ff61;letter-spacing:-.025em;
+}
+body.compact-campaign:not(.compact-light)[data-ui-stage="existence"] #sheet{
+ background:radial-gradient(ellipse at 100% 0,#382b584d,transparent 60%),linear-gradient(155deg,#11273b,#090f20 68%) !important;
+ border-color:#86e6ff55;box-shadow:inset 0 1px #c5faff38,0 -9px 25px #02081688 !important;
+}
+body.compact-campaign:not(.compact-light)[data-ui-stage="existence"] #sheetBody .compact-campaign-buy:not(:disabled){
+ background:linear-gradient(158deg,#296674,#183653 62%,#282851) !important;
+ box-shadow:inset 0 1px #c4fffa55,inset 0 -2px #081c39 !important;
+}
+body.compact-campaign:not(.compact-light)[data-ui-stage="existence"] #sheetBody .compact-campaign-buy:enabled:active{
+ background:#326881 !important;
+}
+body.compact-campaign:not(.compact-light)[data-ui-stage="existence"] #touchField .matrix-hero-cube{
+ background:radial-gradient(ellipse at 31% 21%,#fff,#b0fff6 6%,transparent 22%),
+ radial-gradient(circle at 55% 53%,#ccffff99,transparent 27%,#1e385440 47%,#82fff597 69%,transparent 71%),
+ conic-gradient(from 200deg,#172641,#325b8c,#56c9ca,#315484,#61549f,#172641) !important;
+ box-shadow:inset 0 0 16px #a8fffbb0,0 0 26px #57f5eb68,0 0 52px #6f6cff4d !important;
+}

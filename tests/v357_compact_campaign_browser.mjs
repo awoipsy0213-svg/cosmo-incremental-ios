@@ -32,7 +32,7 @@ try {
   await page.goto(base+"?compact=1&dev=1");
   await page.waitForFunction(()=>window.KOTOWARI_DEBUG?.state()?.compactEconomy);
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","moment"));
-  assert.equal(await page.locator("#buildLabel").textContent(),"3.70");
+  assert.equal(await page.locator("#buildLabel").textContent(),"3.71");
   assert.equal(await page.evaluate(()=>getComputedStyle(document.body).colorScheme),"dark");
   assert.match(await page.locator("[data-main-convergence-reward]").textContent(),/かけら|存在/);
   assert.ok(await page.locator("#compactOrbHud").isVisible());
@@ -270,6 +270,9 @@ try {
   const state = G.createState(Date.now(), "normal", true);
   state.intro.complete = true;
   state.intro.touches = 8;
+  G.addOrbs(state,"1000");
+  for(let i=0;i<3;i++)assertPurchase(i);
+  function assertPurchase(i){if(!G.buyCompact(state,"moment","moment:"+i,"1").ok)throw Error("combo fixture");}
   localStorage.setItem(S.KEYS.compact, S.encode(state, "short phone"));
  });
  await short.goto(base + "?compact=1&dev=1");
@@ -297,6 +300,8 @@ try {
  const initial = await short.locator("#compactOrbBalance").textContent();
  await short.touchscreen.tap(layout.point.x, layout.point.y);
  await short.waitForFunction(before => document.querySelector("#compactOrbBalance").textContent !== before, initial);
+ await short.locator("#compactCombo").waitFor({state:"visible",timeout:2000});
+ assert.ok(await short.evaluate(()=>document.querySelector(".compact-orb-balance").getBoundingClientRect().right<=document.querySelector("#compactCombo").getBoundingClientRect().left));
  await short.locator("#expandButton").tap();
  assert.equal(await short.locator("#sheet").getAttribute("data-state"), "full");
  await short.locator('#sheetHandle [data-action="collapse-sheet"]').tap();

@@ -21,7 +21,7 @@ import {purchasePreview} from "./purchase-preview-v338.mjs";
 import {momentBrief,compactEffectValue} from "./purchase-clarity-v339.mjs";
 import {UNLOCK_COPY,uxSnapshot,uxChanges,unlockRatio,accumulateTapGain,guideSteps,residueSnapshot,residueGains,mergeResidueFeedback,residueFeedbackRows} from "./ux-polish-v355.mjs";
 
-const APP_RELEASE="3.70";
+const APP_RELEASE="3.71";
 const $=id=>document.getElementById(id);
 // Keep stable DOM nodes during idle refreshes; only owned display regions use this cache.
 const renderedHTML=new WeakMap();
@@ -504,6 +504,14 @@ function renderWorld(){
   const combo=G.momentComboView(state);
   const run=$("hudRunCount");if(run)patchText(run,state.convergenceCount.toLocaleString("ja-JP"));
   const ratio=combo.window>0?Math.round(Math.max(0,Math.min(100,100*combo.remaining/combo.window))):0;
+  const streak=$("compactCombo");
+  const activeCombo=incomeActive&&compactView.moment[2]>0&&combo.combo>0;
+  if(streak.hidden===activeCombo)streak.hidden=!activeCombo;
+  if(activeCombo){
+    patchText(streak.querySelector("strong"),"×"+combo.multiplier.toFixed(2));
+    const remaining=ratio+"%";
+    if(streak.style.getPropertyValue("--remaining")!==remaining)streak.style.setProperty("--remaining",remaining);
+  }
   const milestone=compactMode?"":combo.nextMark===null?" · 最終節目到達":` · 次${combo.nextMark}まで${combo.untilNext}回`;
   const comboHtml=combo.combo>0?`<span class="kw-combo">コンボ ${combo.combo.toLocaleString("ja-JP")} · ×${combo.multiplier.toFixed(2)}${milestone}<i class="kw-combo-track"><i style="width:${ratio}%"></i></i></span>`:"";
   const storedHtml=A(combo.stored).cmp(0)>0?`<span class="kw-stored">蓄積 ${o(combo.stored)}</span>`:"";

@@ -163,7 +163,7 @@ export function compactConvergenceHint(c){
  if(!autoOwned(c,"converge"))return "";
  if(!c.settings.master||!c.settings.converge)return "周回で100万オーブ以上が必要";
  if(c.runEarned<6)return "周回100万オーブ待ち";
- if(c.settings.condition==="earned")return c.runEarned<c.settings.target?"指定の周回獲得数待ち":"条件達成";
+ if(c.settings.condition==="earned")return !C.covers(c.runEarned,c.settings.target)?"指定の周回獲得数待ち":"条件達成";
  return c.autoAge+1e-9<c.settings.seconds?"指定時間待ち":"条件達成";
 }
 export function compactAutomationHTML(s,blocked,decoded=null){
