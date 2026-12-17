@@ -21,7 +21,7 @@ import {purchasePreview} from "./purchase-preview-v338.mjs";
 import {momentBrief,compactEffectValue} from "./purchase-clarity-v339.mjs";
 import {UNLOCK_COPY,uxSnapshot,uxChanges,unlockRatio,accumulateTapGain,guideSteps,residueSnapshot,residueGains,mergeResidueFeedback,residueFeedbackRows} from "./ux-polish-v355.mjs";
 
-const APP_RELEASE="3.72";
+const APP_RELEASE="3.73";
 const $=id=>document.getElementById(id);
 // Keep stable DOM nodes during idle refreshes; only owned display regions use this cache.
 const renderedHTML=new WeakMap();
@@ -1587,6 +1587,7 @@ function handleTap(x,y){
   if(readOnly||store.blocked||busyBirth||!state)return;
   if(!["existence","organizer","automation"].includes(currentStage)&&state.intro.complete)return;
   checkpoint();const result=G.tap(state);wave(x,y,result.gain,result);
+  if(currentStage==="existence")orbScene?.pulse(x,y,result);
   if(state.settings.hapticTap && typeof navigator.vibrate==="function"){
     try{navigator.vibrate(8);}catch{/* 端末非対応時もゲーム処理を妨げない */}
   }
@@ -2385,3 +2386,8 @@ if(dev){
     storeKey:store.key
   };
 }
+
+var orbScene;
+if(compactMode)import("./orb3d.mjs")
+  .then(({mount})=>{orbScene=mount($("touchField"),()=>state?.counters?.taps||0)})
+  .catch(error=>console.warn("Using classic scene",error));
