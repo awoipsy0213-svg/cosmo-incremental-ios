@@ -32,7 +32,7 @@ try {
   await page.goto(base+"?compact=1&dev=1");
   await page.waitForFunction(()=>window.KOTOWARI_DEBUG?.state()?.compactEconomy);
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","moment"));
-  assert.equal(await page.locator("#buildLabel").textContent(),"3.72");
+  assert.equal(await page.locator("#buildLabel").textContent(),"3.73");
   assert.equal(await page.evaluate(()=>getComputedStyle(document.body).colorScheme),"dark");
   assert.match(await page.locator("[data-main-convergence-reward]").textContent(),/かけら|存在/);
   assert.ok(await page.locator("#compactOrbHud").isVisible());
@@ -280,7 +280,7 @@ try {
  await short.locator('[data-stage="existence"]').tap();
  const layout = await short.evaluate(() => {
   const field = document.querySelector("#touchField");
-  const core = document.querySelector(".matrix-hero-cube").getBoundingClientRect();
+  const core = field.querySelector(field.classList.contains("orb-live") ? "#orb3d" : ".matrix-hero-cube").getBoundingClientRect();
   const expand = document.querySelector("#expandButton").getBoundingClientRect();
   const nav = document.querySelector("#stageNav").getBoundingClientRect();
   const stages = [...document.querySelectorAll("#stageNav button[data-stage]")];
