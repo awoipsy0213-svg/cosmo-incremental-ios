@@ -280,7 +280,7 @@ try {
  await short.locator('[data-stage="existence"]').tap();
  const layout = await short.evaluate(() => {
   const field = document.querySelector("#touchField");
-  const core = document.querySelector(".matrix-hero-cube").getBoundingClientRect();
+  const core = field.querySelector(field.classList.contains("orb-live") ? "#orb3d" : ".matrix-hero-cube").getBoundingClientRect();
   const expand = document.querySelector("#expandButton").getBoundingClientRect();
   const nav = document.querySelector("#stageNav").getBoundingClientRect();
   const stages = [...document.querySelectorAll("#stageNav button[data-stage]")];
