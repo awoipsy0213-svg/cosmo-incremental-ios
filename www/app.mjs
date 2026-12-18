@@ -21,7 +21,7 @@ import {purchasePreview} from "./purchase-preview-v338.mjs";
 import {momentBrief,compactEffectValue} from "./purchase-clarity-v339.mjs";
 import {UNLOCK_COPY,uxSnapshot,uxChanges,unlockRatio,accumulateTapGain,guideSteps,residueSnapshot,residueGains,mergeResidueFeedback,residueFeedbackRows} from "./ux-polish-v355.mjs";
 
-const APP_RELEASE="3.73";
+const APP_RELEASE="3.74";
 const $=id=>document.getElementById(id);
 // Keep stable DOM nodes during idle refreshes; only owned display regions use this cache.
 const renderedHTML=new WeakMap();
@@ -2389,5 +2389,5 @@ if(dev){
 
 var orbScene;
 if(compactMode)import("./orb3d.mjs")
-  .then(({mount})=>{orbScene=mount($("touchField"),()=>state?.counters?.taps||0)})
+  .then(({mount})=>{orbScene=mount($("touchField"),()=>state)})
   .catch(error=>console.warn("Using classic scene",error));

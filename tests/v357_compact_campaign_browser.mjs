@@ -28,11 +28,20 @@ try {
     localStorage.setItem(S.KEYS.compact,S.encode(s,"fixture"));
     localStorage.setItem(S.KEYS.normal,S.encode(G.createState(now,"normal"),"old"));
   });
+  const {constellation}=await import("../geometry.mjs");
+  const streams=constellation(1,3,0,-1);
+  assert.ok(streams.length>constellation(1,1,0,-1).length);
+  const galaxy=constellation(2,0,3,1);
+  assert.deepEqual(Array.from(galaxy).filter((v,i)=>i%7===6&&v<0),[-21,-32,-21]);
+  for(const points of [streams,galaxy,constellation(3,0,0,-1)]){
+    assert.equal(points.length%7,0);
+    assert.ok(points.every(Number.isFinite));
+  }
   const old=await page.evaluate(async()=>localStorage.getItem((await import("./save.mjs")).KEYS.normal));
   await page.goto(base+"?compact=1&dev=1");
   await page.waitForFunction(()=>window.KOTOWARI_DEBUG?.state()?.compactEconomy);
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","moment"));
-  assert.equal(await page.locator("#buildLabel").textContent(),"3.73");
+  assert.equal(await page.locator("#buildLabel").textContent(),"3.74");
   assert.equal(await page.evaluate(()=>getComputedStyle(document.body).colorScheme),"dark");
   assert.match(await page.locator("[data-main-convergence-reward]").textContent(),/かけら|存在/);
   assert.ok(await page.locator("#compactOrbHud").isVisible());
