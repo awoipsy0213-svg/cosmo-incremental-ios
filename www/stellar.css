@@ -140,3 +140,13 @@ body.compact-campaign:not(.compact-light,.high-contrast) #appRoot #sheetBody :is
 body.compact-campaign:not(.compact-light,.high-contrast) #appRoot #sheetBody :is(.time-hex-miracle-item,.principle-row):has(input:checked){border-color:var(--stage-light)!important}
 body.compact-campaign:not(.compact-light,.high-contrast) #organizerDrawer{overflow-y:auto;overscroll-behavior:contain}
 body.compact-campaign:not(.compact-light,.high-contrast) #appRoot :is(#sheet,#stageNav,#organizerDrawer) button:focus-visible{outline:2px solid var(--stage-light)!important;outline-offset:-3px}
+/* Separate the clock label from the uppermost direction button. */
+body.compact-campaign.time-hex-world.sheet-open .time-hex-elapsed{
+  position:absolute;top:6px;left:10px;max-width:calc(50% - 42px);
+}
+body.compact-campaign.time-hex-world.sheet-open .time-hex-canvas{margin-block:0}
+@media (max-height:715px) {
+  body.compact-campaign.sheet-open:is([data-ui-stage=organizer],[data-ui-stage=automation]) .world-header{top:4px!important}
+  body.compact-campaign.sheet-open:is([data-ui-stage=organizer],[data-ui-stage=automation]) #touchField.orb-live #orb3d{top:62%}
+  body.compact-campaign.sheet-open[data-ui-stage=life] #touchField.orb-live #orb3d{top:59%;transform:translate(-50%,-50%) scale(.76)}
+}
