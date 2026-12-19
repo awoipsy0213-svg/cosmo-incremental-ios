@@ -30,6 +30,22 @@ const gradeYield=(first,index)=>{
     b.sourceWaitSeconds+b.sourceWaitStep*index;
   return seriesCost(gradeBase(first,index),gradeGrowth(first,index,"price"),1,1).div(wait).toString();
 };
+// DEC-20261219-001/002: pacing for the selected new-economy campaign only.
+export const COMPACT_PACING=Object.freeze({
+ momentPriceRate:1.08,baseTapStep:1.7,oldTapStep:2,
+ sourcePriceBands:[[25,1.004],[250,1.005],[1000,1.004]],
+ sourceOutputPenalty:.25,sourceOutputKnee:250,
+ engravingPriceDivisor:4,engravingPricePower:4,
+ engravingScale:.045,engravingRewardScale:.06,
+ oldEngravingScale:.06,oldEngravingRewardScale:.08
+});
+export const COMPACT_BOOST=Object.freeze({
+ version:1,limits:[20,20,22,8,32],baseCosts:[300,600,1200,900,900],
+ growthRates:[1.25,1.25,1.3,2,1.20],
+ baseGainStep:.05,offlineGainStep:.05,efficiencyStep:.025,maxReduction:.8,
+ capacityHours:[1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6,6.5,7,10,14,20,28,40,56,80,112,144,168],
+ timeMultipliers:[2,3,5,10,15,20,30,40,60]
+});
 export const CONFIG = {
   version: "3.30.1",
   schemaVersion: 31,

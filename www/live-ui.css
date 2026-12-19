@@ -226,3 +226,12 @@ body.low-power .purchase-card,body.low-power .purchase-card .buy-progress>i{tran
 .kw-sheet-body .price-lab-results p{margin:5px 0;overflow-wrap:anywhere}
 .kw-sheet-body .price-lab-table{width:100%;border-collapse:collapse;font-size:11px}
 .kw-sheet-body .price-lab-table th,.kw-sheet-body .price-lab-table td{text-align:left;border-bottom:1px solid #7fa0ae53;padding:7px 4px;overflow-wrap:anywhere}
+
+/* Compact campaign: high-speed input stays stable during live BOOST updates. */
+.boost-speed-controls{display:grid;gap:6px;min-width:0}
+.boost-speed-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.boost-speed-presets button,.boost-speed-input button{min-height:44px;padding:4px;min-width:0;font-size:12px}
+.boost-speed-presets button[aria-pressed="true"]{outline:1px solid var(--accent,#75eed9);background:rgba(45,145,145,.22)}
+.boost-speed-input{display:grid;grid-template-columns:auto minmax(0,1fr) 62px;align-items:center;gap:6px}
+.boost-speed-input input{width:100%;min-width:0;min-height:44px;font-size:16px;text-align:center;box-sizing:border-box}
+.boost-speed-controls [data-boost-duration]{font-variant-numeric:tabular-nums}

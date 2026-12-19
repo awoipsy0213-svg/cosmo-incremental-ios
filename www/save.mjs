@@ -50,6 +50,18 @@ export class SaveStore {
         // Preserve an untouched pre-v3.8 snapshot before first migration to 30 slots.
         // If backup cannot be verified, block writes rather than risking the sole save.
         const oldShape=JSON.parse(raw).data??JSON.parse(raw);
+        // v3.75: keep the exact pre-retune compact save before persisting
+        // earned-effect baselines or the equivalent BOOST level mapping.
+        if(this.compact&&(oldShape.compactEconomy?.pacing===undefined||oldShape.boost?.pacingVersion===undefined)){
+          const key=this.key+".before-v375-pacing";
+          try{
+            if(!this.read(key))this.storage.setItem(key,raw);
+            if(this.read(key)!==raw)throw Error("v375 original backup mismatch");
+          }catch(error){
+            this.blocked=true;
+            return {state:s,blocked:true,warning:"成長・BOOST調整前の原本退避に失敗しました。旧セーブを保護し上書きを停止しています。"};
+          }
+        }
         // v3.50: archive the exact prior save before introducing cumulative
         // high-precision residues and legacy purchase-level compatibility data.
         if(oldShape.time && oldShape.time.growth===undefined){

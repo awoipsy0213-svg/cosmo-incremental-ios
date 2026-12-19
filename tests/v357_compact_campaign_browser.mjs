@@ -24,7 +24,7 @@ try {
     const now=Date.now(),s=G.createState(now,"normal",true);
     s.intro.complete=true;s.intro.touches=8;G.addOrbs(s,"1e200");G.converge(s);
     for(let i=0;i<12;i++)if(i!==4)if(!G.buyCompact(s,"engraving","engraving:"+i,"1").ok)throw Error("fixture engraving "+i);
-    G.addOrbs(s,"1e100");s.settings.confirmMaxPurchase=false;s.settings.confirmBulkPurchase=false;
+    G.addOrbs(s,"1e120");s.boost.seconds=604800;s.boost.trialLevels=[20,20,22,8,32];s.settings.confirmMaxPurchase=false;s.settings.confirmBulkPurchase=false;
     localStorage.setItem(S.KEYS.compact,S.encode(s,"fixture"));
     localStorage.setItem(S.KEYS.normal,S.encode(G.createState(now,"normal"),"old"));
   });
@@ -41,7 +41,28 @@ try {
   await page.goto(base+"?compact=1&dev=1");
   await page.waitForFunction(()=>window.KOTOWARI_DEBUG?.state()?.compactEconomy);
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","moment"));
-  assert.equal(await page.locator("#buildLabel").textContent(),"3.74");
+  assert.equal(await page.locator("#buildLabel").textContent(),"3.75");
+  await page.evaluate(()=>window.KOTOWARI_DEBUG.open("organizer","boost"));
+  assert.match(await page.locator("[data-boost-remaining]").textContent(),/7日/);
+  await page.locator('[data-boost-set="2"]').click();
+  assert.equal(await page.evaluate(()=>window.KOTOWARI_DEBUG.state().boost.selectedMultiplier),2);
+  const speed=page.locator("#boostSpeedInput");
+  await speed.fill("37");await page.locator("[data-boost-custom-apply]").click();
+  assert.equal(await page.evaluate(()=>window.KOTOWARI_DEBUG.state().boost.selectedMultiplier),37);
+  for(const value of ["61","100","10.5","max","9",""]){
+   await speed.fill(value);await page.locator("[data-boost-custom-apply]").click();
+   assert.equal(await page.evaluate(()=>window.KOTOWARI_DEBUG.state().boost.selectedMultiplier),37);
+  }
+  await speed.fill("６０");await speed.press("Enter");
+  assert.equal(await page.evaluate(()=>window.KOTOWARI_DEBUG.state().boost.selectedMultiplier),60);
+  await page.locator('#sheetBody [data-action="toggle-boost"]').click();
+  assert.equal(await page.evaluate(()=>window.KOTOWARI_DEBUG.state().boost.active),true);
+  await page.locator('#sheetBody [data-action="toggle-boost"]').click();
+  assert.equal(await page.evaluate(()=>window.KOTOWARI_DEBUG.state().boost.active),false);
+  assert.ok(await page.locator("#boostSpeedInput").evaluate(n=>n.getBoundingClientRect().height>=44));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","moment"));
+
   assert.equal(await page.evaluate(()=>getComputedStyle(document.body).colorScheme),"dark");
   assert.match(await page.locator("[data-main-convergence-reward]").textContent(),/かけら|存在/);
   assert.ok(await page.locator("#compactOrbHud").isVisible());
