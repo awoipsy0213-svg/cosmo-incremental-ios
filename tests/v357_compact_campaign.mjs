@@ -29,7 +29,7 @@ G.addOrbs(s,"1e200");
 assert.ok(G.converge(s).ok);
 for(let i=0;i<12;i++)if(i!==4)assert.ok(G.buyCompact(s,"engraving","engraving:"+i,"1").ok,"engraving "+i);
 assert.ok(C.own(unpack(s),"bulk"));
-G.addOrbs(s,"1e100");
+G.addOrbs(s,"1e120");
 const q=G.compactQuote(s,"moment","moment:0","MAX");
 assert.ok(q.count>3000);
 assert.ok(G.buyCompact(s,"moment","moment:0","MAX").ok);
@@ -70,8 +70,8 @@ const econ=C.fresh();econ.sourceUnlocked=true;econ.engravingUnlocked=true;
 const row=(kind,i,level,rank=i)=>({kind,i,rank,level,max:kind==="source"?C.CAP:C.LIM,ready:true});
 close(C.unit(econ,row("source",0,0)),Math.log10(75),"source01 initial");
 close(C.unit(econ,row("source",1,0)),Math.log10(15*10**5.3*1.1),"higher source initial");
-close(C.unit(econ,row("moment",0,1))-C.unit(econ,row("moment",0,0)),Math.log10(1.052),"moment ratio");
-close(C.unit(econ,row("engraving",0,1)),Math.log10(.001*(1+1/5)**3),"engraving ratio");
+close(C.unit(econ,row("moment",0,1))-C.unit(econ,row("moment",0,0)),Math.log10(1.08),"moment ratio");
+close(C.unit(econ,row("engraving",0,1)),Math.log10(.001*(1+1/4)**4),"engraving ratio");
 for(const rank of [0,1,29,30]){
  let prev=-Infinity;
  for(let l=0;l<10000;l++){const v=C.unit(econ,row("source",rank%30,l,rank));assert.ok(v>prev,"monotone "+rank+" "+l);prev=v;}
@@ -88,7 +88,7 @@ for(const kind of ["moment","engraving"]){
  close(C.cost(econ,c,100),v,kind+" prefix");
 }
 const c0=row("source",0,442);const expected=C.sourceOutput(econ,0,442);
-assert.ok(Math.abs(10**expected-331808)<3,"existing source output preserved");
+assert.ok(Math.abs(10**expected-331808/(1+.25*441/691))<3,"new source output penalty");
 const original=C.encode(econ),preview=C.effectPreview(econ,c0,10);
 assert.ok(preview.current.endsWith("/s")&&preview.delta.startsWith("+"));assert.equal(C.encode(econ),original);
 const cycle=C.fresh();cycle.sourceUnlocked=true;cycle.orbs=C.parse("1e500");
@@ -253,4 +253,93 @@ for(const mode of ["1","MAX","grade","cheap","auto"]){
  c.runEarned=C.parse("2199999.9999");
  assert.equal(C.convergenceQuote(c).steps,1);
  console.log("PASS v372 interference and geometric reward thresholds");
+}
+
+// Fixed-budget checkpoints from the adopted pacing comparison. Each amount is independent.
+for(const [kind,logBudget,expected] of [["moment",6,125],["source",12,720],["engraving",1,22]]){
+ const c=C.fresh();c.sourceUnlocked=c.engravingUnlocked=true;
+ c.orbs=c.existence=logBudget;
+ assert.equal(C.buy(c,kind+":0","MAX").count,expected,kind+" budget");
+ assert.equal(C.buy(c,kind+":0","1").count,0,kind+" cannot afford another");
+}
+// v3.75: old acquired effects and balances survive the retune exactly.
+{
+ const src=C.fresh();src.moment[0]=100;src.sourceUnlocked=true;src.engravingUnlocked=true;src.convergenceCount=1;
+ src.front=0;src.sources[0]={rank:0,level:442};src.engraving[0]=10;src.engraving[1]=10;src.engraving[2]=10;
+ src.runEarned=6;const oldData=JSON.parse(C.encode(src));delete oldData.pacing;
+ const migrated=C.decode(JSON.stringify(oldData));
+ close(10**C.expectedTap(migrated),(1+2*100)*(1+.06*10),"grandfathered manual effect");
+ assert.ok(Math.abs(10**C.sourceOutput(migrated,0,442)-331808*(1+.06*10))<5,"old source effect");
+ close(10**C.convergenceQuote(migrated).reward,.001*(1+.08*10),"old reward");
+ assert.equal(C.effectPreview(migrated,{kind:"moment",i:0,level:100},1).delta,"+1.7/tap");
+ assert.deepEqual(C.decode(C.encode(migrated)),migrated);
+ assert.throws(()=>C.decode(JSON.stringify({...oldData,pacing:{version:1,moment0:101,sources:Array(30).fill(0),engraving:Array(12).fill(0)}})));
+ assert.ok(C.converge(migrated));assert.equal(migrated.pacing.moment0,0);assert.ok(migrated.pacing.sources.every(x=>x===0));assert.equal(migrated.pacing.engraving[0],10);
+ const legacyHost=G.createState(NOW,"normal",true);delete legacyHost.compactEconomy.pacing;delete legacyHost.boost.pacingVersion;delete legacyHost.boost.selectedMultiplier;
+ legacyHost.boost.trialLevels=[10,10,12,3,16];legacyHost.boost.seconds=25200;
+ const oldRaw=JSON.stringify(legacyHost);
+ const data=new Map([[KEYS.compact,oldRaw]]);
+ const db={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k)};
+ const store=new SaveStore(db,"normal","migration",{compact:true}),result=store.load(NOW),state=result.state;
+ assert.equal(result.blocked,undefined);assert.equal(data.get(KEYS.compact+".before-v375-pacing"),oldRaw);
+ assert.equal(state.boost.seconds,25200);assert.deepEqual(state.boost.trialLevels,[20,20,12,3,32]);
+ const v=G.boostValues(state);assert.equal(v.capacity,25200);assert.equal(v.offlineRate,1);assert.equal(v.timeMultiplier,10);close(v.consumptionFactor,.2,"old efficiency");
+ assert.deepEqual(decode(encode(state),"normal",true).boost,state.boost);
+ const invalid=structuredClone(state);invalid.boost.selectedMultiplier=11;assert.throws(()=>G.validateState(invalid));
+ store.write(state);assert.equal(data.get(KEYS.compact+".before-v375-pacing"),oldRaw);
+ assert.deepEqual(store.load(NOW).state.boost.trialLevels,[20,20,12,3,32],"migrate only once");
+ for(const failure of ["full","mismatch","previous"]){
+  const archive=KEYS.compact+".before-v375-pacing",files=new Map([[KEYS.compact,oldRaw]]);
+  if(failure==="previous")files.set(archive,"other snapshot");
+  const database={getItem:k=>files.get(k)??null,setItem(k,v){
+    if(k===archive&&failure==="full")throw Error("quota");
+    files.set(k,k===archive&&failure==="mismatch"?"truncated":v);
+  }};
+  const m=new SaveStore(database,"normal","failure",{compact:true}),r=m.load(NOW);
+  assert.equal(r.blocked,true);assert.throws(()=>m.write(r.state));
+  assert.equal(files.get(KEYS.compact),oldRaw);
+  if(failure==="previous")assert.equal(files.get(archive),"other snapshot");
+ }
+ console.log("PASS v375 fixed budgets, old effects, equivalent BOOST levels, migration once, backup failure protection");
+}
+{
+ const s=G.createState(NOW,"normal",true);
+ const cfg=G.boostConfig(s);
+ for(const [lv,cap] of [2,3,5,10,15,20,30,40,60].entries()){
+  const fresh=G.createState(NOW,"normal",true);fresh.boost.trialLevels[3]=lv;
+  assert.equal(G.boostTimeMultiplier(fresh),cap);
+  for(let k=1;k<=61;k++)assert.equal(G.selectBoostMultiplier(fresh,k).ok,k<=cap&&([2,3,5].includes(k)||k>=10));
+  assert.ok(G.selectBoostMultiplier(fresh,null).ok);assert.equal(G.boostTimeMultiplier(fresh),cap);
+ }
+ for(let i=0;i<22;i++){
+  s.boost.seconds=G.boostValues(s).capacity;
+  const before=s.boost.seconds,q=G.boostTrialPurchaseQuote(s,2);assert.ok(q.ok&&q.cost<=before,"capacity purchasable "+i);
+  assert.ok(G.buyBoostTrialUpgrade(s,2).ok);assert.equal(s.boost.seconds,before-q.cost);
+ }
+ assert.equal(G.boostValues(s).capacity,604800);assert.equal(G.boostTrialPurchaseQuote(s,2).ok,false);
+ for(const index of [0,1,3,4]){
+  for(let i=0;i<cfg.limits[index];i++){s.boost.seconds=604800;assert.ok(G.buyBoostTrialUpgrade(s,index).ok,"upgrade reachable "+index+":"+i);}
+ }
+ assert.equal(G.boostValues(s).maxTimeMultiplier,60);
+ assert.ok(G.selectBoostMultiplier(s,37).ok);assert.equal(G.boostTimeMultiplier(s),37);
+ for(const v of [0,9,61,10.5,NaN,Infinity,"10"])assert.equal(G.selectBoostMultiplier(s,v).ok,false);
+ assert.ok(G.selectBoostMultiplier(s,60).ok);s.boost.seconds=604800;s.boost.active=true;
+ const r=G.advance(s,NOW+1000);close(r.gameSeconds,60,"60x real-time speed");close(s.boost.seconds,604800-59*.2,"60x spend");
+ s.boost.seconds=1;s.boost.active=true;const last=G.advance(s,NOW+2000);close(last.gameSeconds,6,"partial depletion then x1");assert.equal(s.boost.seconds,0);assert.equal(s.boost.active,false);
+ G.advance(s,NOW+2000+8*86400000,{offline:true});assert.equal(s.boost.seconds,604800);assert.equal(s.boost.active,false);
+ assert.equal(G.boostValues(G.createState(NOW,"normal")).capacity,3600);
+ assert.equal(G.boostConfig(G.createState(NOW,"normal")).limits[2],12);
+ console.log("PASS v375 7-day cap, all five reachable paths, custom 37x/60x, exact spend, depletion, offline-only accrual");
+}
+{
+ const c=C.fresh();C.earn(c,C.parse("1e100"));c.engravingUnlocked=true;c.convergenceCount=1;
+ for(const i of C.engravingOrder)c.engraving[i]=1;
+ Object.assign(c.settings,{moment:true,source:true,engraving:true});
+ const a=C.decode(C.encode(c)),b=C.decode(C.encode(c));
+ const start=performance.now();compactAdvance(a,64.8,1);const elapsed=performance.now()-start;
+ for(let i=0;i<64;i++)C.tick(b,1,{skipConvergence:true,wallSeconds:0});C.tick(b,.8,{skipConvergence:true,wallSeconds:0});
+ assert.deepEqual(a.moment,b.moment);assert.deepEqual(a.sources,b.sources);assert.deepEqual(a.engraving,b.engraving);
+ close(a.orbs,b.orbs,"high speed batch parity");close(a.runEarned,b.runEarned,"high speed earning parity");
+ assert.ok(elapsed<1000,"64.8 game seconds with automation took "+elapsed+"ms");
+ console.log("PASS v375 high-speed automation sequential parity",elapsed.toFixed(1)+"ms");
 }

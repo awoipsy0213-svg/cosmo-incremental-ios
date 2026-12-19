@@ -1,4 +1,4 @@
-import {CONFIG} from "./balance-config.mjs";
+import {CONFIG,COMPACT_BOOST} from "./balance-config.mjs";
 import {C,isCompact,freshCompact,unpack,fromLog,toLog,executeCompact,validateCompact,compactQuote,compactBulkQuote,compactConvergenceQuote,compactAdvance,compactSetting} from "./compact-campaign-v357.mjs";
 export {isCompact,compactQuote,compactBulkQuote};
 import {TIME_EFFECTS,conceptLevelCost,conceptBonuses,conceptActive,residueWeights} from "./time-confirmed-v4.mjs";
@@ -121,7 +121,7 @@ export function createState(now=Date.now(),mode="normal",compact=false) {
       momentFavorites:[],momentGroup:"0",momentFilter:"all"},
     migration:null
   };
-  if(compact){result.compactEconomy=freshCompact();result.purchaseMode="MAX";result.settings.bulkOrder="grade";}
+  if(compact){result.compactEconomy=freshCompact();result.boost.pacingVersion=COMPACT_BOOST.version;result.boost.selectedMultiplier=null;result.purchaseMode="MAX";result.settings.bulkOrder="grade";}
   return result;
 }
 export function event(s,text,now=Date.now()) {
@@ -1256,23 +1256,33 @@ export function autoConvergenceTick(s,now=Date.now(),offline=false) {
   }
   return result;
 }
+export function boostConfig(s){return isCompact(s)?COMPACT_BOOST:CONFIG.provisional.boostTrial;}
+export function boostMaxTimeMultiplier(s){return boostConfig(s).timeMultipliers[s.boost.trialLevels?.[3]||0]||2;}
+function allowedBoostMultiplier(value,max){return Number.isInteger(value)&&value<=max&&([2,3,5].includes(value)||value>=10);}
 export function boostTimeMultiplier(s){
   if(s.mode==="lab")return CONFIG.provisional.boost.multiplier;
-  return CONFIG.provisional.boostTrial.timeMultipliers[s.boost.trialLevels?.[3]||0]||2;
+  const max=boostMaxTimeMultiplier(s),chosen=s.boost.selectedMultiplier;
+  return isCompact(s)&&allowedBoostMultiplier(chosen,max)?chosen:max;
+}
+export function selectBoostMultiplier(s,value){
+  if(!isCompact(s)||s.mode!=="normal")return {ok:false,reason:"新経済版で使用できます"};
+  if(value===null){s.boost.selectedMultiplier=null;return {ok:true};}
+  if(!allowedBoostMultiplier(value,boostMaxTimeMultiplier(s)))return {ok:false,reason:"解放済みの倍率を整数で入力してください"};
+  s.boost.selectedMultiplier=value;return {ok:true};
 }
 export function boostConsumptionFactor(s){
   if(s.mode==="lab")return 1;
-  const q=CONFIG.provisional.boostTrial;
+  const q=boostConfig(s);
   return 1-Math.min(q.maxReduction,(s.boost.trialLevels?.[4]||0)*q.efficiencyStep);
 }
 export function boostValues(s) {
   const c=CONFIG.confirmed;
   if(s.mode==="normal"){
-    const q=CONFIG.provisional.boostTrial,u=s.boost.trialLevels||[0,0,0,0,0];
-    return {capacity:c.boostCapacitySeconds+u[2]*q.capacityStepSeconds,
+    const q=boostConfig(s),u=s.boost.trialLevels||[0,0,0,0,0];
+    return {capacity:isCompact(s)?q.capacityHours[u[2]]*3600:c.boostCapacitySeconds+u[2]*q.capacityStepSeconds,
       offlineRate:c.boostOfflineSecondsPerHour/3600*(1+u[0]*q.baseGainStep)*(1+u[1]*q.offlineGainStep),
       onlineRate:0,efficiency:c.offlineEfficiency,offlineCap:c.offlineCapSeconds,
-      timeMultiplier:boostTimeMultiplier(s),consumptionFactor:boostConsumptionFactor(s)};
+      timeMultiplier:boostTimeMultiplier(s),maxTimeMultiplier:boostMaxTimeMultiplier(s),consumptionFactor:boostConsumptionFactor(s)};
   }
   // Legacy lab experiment stays separate from the five official roles.
   const u=s.boost.upgrades,b=PROPOSED.boost;
@@ -1285,11 +1295,12 @@ export function boostValues(s) {
 }
 export function boostTrialPurchaseQuote(s,index){
   if(s.mode!=="normal")return {ok:false,reason:"現在のモードでは購入できません"};
-  const q=CONFIG.provisional.boostTrial,u=s.boost.trialLevels||[0,0,0,0,0];
+  const q=boostConfig(s),u=s.boost.trialLevels||[0,0,0,0,0];
   if(!Number.isInteger(index)||index<0||index>4)return {ok:false,reason:"強化IDが不正です"};
   const current=u[index];
   if(current>=q.limits[index])return {ok:false,reason:"強化上限に達しました",current};
-  const cost=Math.ceil(q.baseCosts[index]*q.growth**current);
+  let cost=Math.ceil(q.baseCosts[index]*(isCompact(s)?q.growthRates[index]:q.growth)**current);
+  if(isCompact(s)&&index===2)cost=Math.min(cost,Math.floor(q.capacityHours[current]*3600*.75));
   const enough=s.boost.seconds>=cost;
   return {ok:enough,index,current,next:current+1,cost,reason:enough?"":"BOOST残量が不足しています"};
 }
@@ -1958,8 +1969,17 @@ export function validateState(input,expectedMode=null) {
   if(e.autoConverge.minSteps>1&&!engravingConvergenceControl(s))fail("循環制御の取得状態");
   const b=s.boost;if(!b||!Number.isFinite(b.seconds)||b.seconds<0||!Array.isArray(b.upgrades)||b.upgrades.length!==5||b.upgrades.some(x=>!Number.isInteger(x)||x<0||x>10000))fail("BOOST");
   if(b.trialLevels===undefined)b.trialLevels=[0,0,0,0,0];
+  const oldBoost=isCompact(s)&&b.pacingVersion===undefined,limits=oldBoost?CONFIG.provisional.boostTrial.limits:boostConfig(s).limits;
   if(!Array.isArray(b.trialLevels)||b.trialLevels.length!==5||
-     b.trialLevels.some((lv,i)=>!Number.isSafeInteger(lv)||lv<0||lv>CONFIG.provisional.boostTrial.limits[i]))fail("BOOST試験強化");
+     b.trialLevels.some((lv,i)=>!Number.isSafeInteger(lv)||lv<0||lv>limits[i]))fail("BOOST試験強化");
+  if(isCompact(s)){
+    if(oldBoost){
+      // Equivalent levels preserve all earned rates, consumption, capacity and speed.
+      b.trialLevels=b.trialLevels.map((lv,i)=>[0,1,4].includes(i)?lv*2:lv);
+      b.pacingVersion=COMPACT_BOOST.version;b.selectedMultiplier=null;
+    }
+    if(b.pacingVersion!==COMPACT_BOOST.version||!(b.selectedMultiplier===null||allowedBoostMultiplier(b.selectedMultiplier,boostMaxTimeMultiplier(s))))fail("BOOST倍率設定");
+  }else if(b.pacingVersion!==undefined||b.selectedMultiplier!==undefined)fail("新経済BOOSTデータの混在");
   if(s.mode==="lab"&&b.trialLevels.some(v=>v!==0))fail("通常BOOST強化のlab混在");
   if(typeof b.active!=="boolean")fail("BOOST状態");
   if(b.timeOnlyMigration===undefined){

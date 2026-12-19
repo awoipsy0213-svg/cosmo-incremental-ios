@@ -21,7 +21,7 @@ import {purchasePreview} from "./purchase-preview-v338.mjs";
 import {momentBrief,compactEffectValue} from "./purchase-clarity-v339.mjs";
 import {UNLOCK_COPY,uxSnapshot,uxChanges,unlockRatio,accumulateTapGain,guideSteps,residueSnapshot,residueGains,mergeResidueFeedback,residueFeedbackRows} from "./ux-polish-v355.mjs";
 
-const APP_RELEASE="3.74";
+const APP_RELEASE="3.75";
 const $=id=>document.getElementById(id);
 // Keep stable DOM nodes during idle refreshes; only owned display regions use this cache.
 const renderedHTML=new WeakMap();
@@ -72,6 +72,20 @@ const duration=seconds=>{
   const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),s=seconds%60;
   return h?`${h}時間${m}分`:m?`${m}分${s}秒`:`${s}秒`;
 };
+const boostDuration=seconds=>{
+ if(!compactMode||seconds<86400)return duration(seconds);
+ const d=Math.floor(seconds/86400),h=Math.floor(seconds%86400/3600),m=Math.floor(seconds%3600/60);
+ return h||m?`${d}日${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}`:`${d}日`;
+};
+const boostCostText=seconds=>{
+ const label=boostDuration(seconds);
+ if(!compactMode||seconds<3600||seconds%60===0)return label;
+ return label.includes(":")?label+":"+String(seconds%60).padStart(2,"0"):label+(seconds%60)+"秒";
+};
+function boostRemainingText(seconds,v){
+ const rate=(v.timeMultiplier-1)*v.consumptionFactor;
+ return rate>0?`消費 ${Number(rate.toFixed(3))}秒/秒 · 加速可能 ${boostDuration(seconds/rate)}`:"";
+}
 function toast(message){
   $("toast").textContent=message;$("toast").classList.add("show");
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),3500);
@@ -1048,19 +1062,25 @@ function boostHTML(){
 
   if(mode!=="lab"){
     const labels=["BOOST基礎獲得速度","オフラインBOOST獲得倍率","BOOST容量","ゲーム内時間倍率","時間加速の消費効率"];
-    const levels=s.trialLevels||[0,0,0,0,0],trialConfig=CONFIG.provisional.boostTrial;
+    const levels=s.trialLevels||[0,0,0,0,0],trialConfig=G.boostConfig(state);
     const view=(i,b,lv)=>[
       duration(CONFIG.confirmed.boostOfflineSecondsPerHour*(1+lv[0]*trialConfig.baseGainStep))+"/時",
       "×"+(1+lv[1]*trialConfig.offlineGainStep).toFixed(2),
-      duration(b.capacity),
-      "×"+b.timeMultiplier,
-      "消費"+(b.consumptionFactor*100).toFixed(0)+"%"
+      boostDuration(b.capacity),
+      "×"+b.maxTimeMultiplier,
+      "消費"+Number((b.consumptionFactor*100).toFixed(1))+"%"
     ][i];
     return `<div class="kw-card boost-status-card">
-      <div class="card-top"><strong data-boost-remaining>${duration(s.seconds)} / ${duration(v.capacity)}</strong><span class="badge" data-boost-state>${s.active?"加速中":"待機中"}</span></div>
+      <div class="card-top"><strong data-boost-remaining>${boostDuration(s.seconds)} / ${boostDuration(v.capacity)}</strong><span class="badge" data-boost-state>${s.active?"加速中":"待機中"}</span></div>
       <div class="slim-progress"><i data-boost-progress style="width:${Math.min(100,100*s.seconds/v.capacity)}%"></i></div>
-      <small>オフライン +${duration(v.offlineRate*3600)}/時 · オンライン獲得なし · 時間×${v.timeMultiplier} · 消費係数 ${v.consumptionFactor.toFixed(2)}</small>
-      <small data-boost-fill>${extraStored>0?"旧残高を容量外で保護中":`満タンまで ${duration(v.offlineRate>0?(v.capacity-s.seconds)/v.offlineRate:0)}（離席時間）`}</small>
+      <small>オフライン +${duration(v.offlineRate*3600)}/時 · オンライン獲得なし · 時間×${v.timeMultiplier} · 消費係数 ${compactMode?Number(v.consumptionFactor.toFixed(3)):v.consumptionFactor.toFixed(2)}</small>
+      <small data-boost-fill>${extraStored>0?"旧残高を容量外で保護中":`満タンまで ${boostDuration(v.offlineRate>0?(v.capacity-s.seconds)/v.offlineRate:0)}（離席時間）`}</small>
+      ${compactMode?`<div class="boost-speed-controls" aria-label="時間倍率選択">
+        <div class="boost-speed-presets">${[2,3,5].map(m=>`<button type="button" data-boost-set="${m}" aria-pressed="${s.selectedMultiplier===m}" ${m>v.maxTimeMultiplier||readOnly||store.blocked?"disabled":""}>×${m}</button>`).join("")}
+          <button type="button" data-boost-set="max" aria-pressed="${s.selectedMultiplier===null}" ${readOnly||store.blocked?"disabled":""}>上限 ×${v.maxTimeMultiplier}</button></div>
+        <div class="boost-speed-input"><label for="boostSpeedInput">任意倍率</label><input id="boostSpeedInput" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" value="${v.timeMultiplier>=10?v.timeMultiplier:10}" aria-label="10以上の時間倍率" ${v.maxTimeMultiplier<10||readOnly||store.blocked?"disabled":""}><button type="button" data-boost-custom-apply ${v.maxTimeMultiplier<10||readOnly||store.blocked?"disabled":""}>設定</button></div>
+        <small>${v.maxTimeMultiplier<10?"×10解放で入力可能":`入力範囲 ×10～×${v.maxTimeMultiplier}`}</small>
+        <small data-boost-duration>${boostRemainingText(s.seconds,v)}</small></div>`:""}
       <button class="wide-button" data-action="toggle-boost" ${s.seconds<1&&!s.active?"disabled":""}>${s.active?"時間加速を停止":"時間×"+v.timeMultiplier+"を開始"}</button>
       ${overCap}
     </div>
@@ -1073,13 +1093,13 @@ function boostHTML(){
       return `<div class="kw-card boost-trial-card">
         <div class="card-top"><strong>${esc(label)}</strong><span class="badge">Lv.${levels[i]} / ${trialConfig.limits[i]}</span></div>
         <small>${esc(view(i,v,levels))} ${q.current===trialConfig.limits[i]?"（上限）":"→ "+esc(view(i,after,lv))}</small>
-        <button class="wide-button" data-boost-trial-buy="${i}" ${!q.ok||readOnly||store.blocked?"disabled":""}>${q.ok?"強化 · "+duration(q.cost)+" BOOST":esc(q.reason||"購入不可")}</button>
+        <button class="wide-button" data-boost-trial-buy="${i}" ${!q.ok||readOnly||store.blocked?"disabled":""}>${compactMode&&q.cost!==undefined?"強化 · "+boostCostText(q.cost)+" BOOST":q.ok?"強化 · "+duration(q.cost)+" BOOST":esc(q.reason||"購入不可")}</button>
       </div>`;
     }).join("")}</div>
     ${migrationNote?`<details class="tiny muted"><summary>以前のBOOST情報</summary><p>${esc(migrationNote)}</p></details>`:""}${auditHTML}`;
   }
   const labels=["オフライン効率","進行対象時間","BOOST基礎獲得","オフライン獲得倍率","容量"];
-  return `<div class="kw-card boost-status-card"><div class="card-top"><strong data-boost-remaining>${duration(s.seconds)} / ${duration(v.capacity)}</strong><span class="badge" data-boost-state>${s.active?"加速中":"蓄積中"}</span></div><div class="slim-progress"><i data-boost-progress style="width:${Math.min(100,100*s.seconds/v.capacity)}%"></i></div>
+  return `<div class="kw-card boost-status-card"><div class="card-top"><strong data-boost-remaining>${boostDuration(s.seconds)} / ${boostDuration(v.capacity)}</strong><span class="badge" data-boost-state>${s.active?"加速中":"蓄積中"}</span></div><div class="slim-progress"><i data-boost-progress style="width:${Math.min(100,100*s.seconds/v.capacity)}%"></i></div>
     <p>オンライン新規獲得なし · 現実オフライン ${duration(v.offlineRate*3600)}/時（旧試験強化の影響を含む）</p>
     <small data-boost-fill>オフラインで満タンまで ${duration((v.capacity-s.seconds)/v.offlineRate)}</small>
     <button class="wide-button" data-action="toggle-boost" ${s.seconds<1&&!s.active?"disabled":""}>${s.active?"加速を停止":"加速を開始 ×2（仮設定）"}</button>
@@ -1516,7 +1536,7 @@ function refreshBoostShortcut(){
     shortcut.classList.toggle("is-empty",!active&&seconds<1);
     shortcut.disabled=readOnly||store.blocked;
     shortcut.setAttribute("aria-pressed",String(active));
-    const label=`BOOST ${duration(seconds)}。${active?"加速中。タップで停止":"タップで加速を開始"}${seconds<1&&!active?"。残量がない場合はBOOST画面を開きます":""}`;
+    const label=`BOOST ${boostDuration(seconds)}。${active?"加速中。タップで停止":"タップで加速を開始"}${seconds<1&&!active?"。残量がない場合はBOOST画面を開きます":""}`;
     if(shortcut.getAttribute("aria-label")!==label)shortcut.setAttribute("aria-label",label);
     shortcut.title=label;
     const time=$("boostQuickTime");
@@ -1531,13 +1551,15 @@ function refreshBoostShortcut(){
   // The organizer's BOOST panel updates in place with the same geometry.
   const panel=$("sheetBody");
   const remaining=panel.querySelector("[data-boost-remaining]");
-  if(remaining)remaining.textContent=`${duration(seconds)} / ${duration(capacity)}`;
+  if(remaining)remaining.textContent=`${boostDuration(seconds)} / ${boostDuration(capacity)}`;
+  const activeDuration=panel.querySelector("[data-boost-duration]");
+  if(activeDuration)activeDuration.textContent=boostRemainingText(seconds,G.boostValues(state));
   const badge=panel.querySelector("[data-boost-state]");
-  if(badge)badge.textContent=active?"加速中":"蓄積中";
+  if(badge)badge.textContent=active?"加速中":compactMode?"待機中":"蓄積中";
   const fill=panel.querySelector("[data-boost-progress]");
   if(fill)fill.style.width=`${(100*Math.min(1,seconds/capacity)).toFixed(2)}%`;
   const offline=panel.querySelector("[data-boost-fill]");
-  if(offline)offline.textContent=seconds>capacity?"容量超過旧残高を保護中":`満タンまで ${duration(Math.max(0,(capacity-seconds)/G.boostValues(state).offlineRate))}（現実の離席時間）`;
+  if(offline)offline.textContent=seconds>capacity?"容量超過旧残高を保護中":`満タンまで ${boostDuration(Math.max(0,(capacity-seconds)/G.boostValues(state).offlineRate))}（現実の離席時間）`;
   const button=panel.querySelector('button[data-action="toggle-boost"]');
   if(button){
     button.disabled=readOnly||store.blocked||(!active&&seconds<1);
@@ -2170,10 +2192,20 @@ document.addEventListener("click",async e=>{
     if(b.dataset.form){resultDone(G.formConcept(state,b.dataset.form));return;}
     if(b.dataset.formMax){resultDone(G.formConceptMax(state,b.dataset.formMax));return;}
     if(b.dataset.invest){const r=G.invest(state,b.dataset.invest,Number(b.dataset.count||1));resultDone(r);return;}
+    if(b.dataset.boostSet!==undefined||b.hasAttribute("data-boost-custom-apply")){
+      if(!compactMode||readOnly||store.blocked)return;
+      const input=$("boostSpeedInput"),raw=b.dataset.boostSet??input?.value?.trim().replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-0xfee0));
+      if(b.hasAttribute("data-boost-custom-apply")&&!/^[1-9][0-9]$/.test(raw??"")){
+        toast("×10～×"+G.boostMaxTimeMultiplier(state)+"の整数を入力してください");return;
+      }
+      checkpoint();
+      return resultDone(G.selectBoostMultiplier(state,raw==="max"?null:Number(raw)),"時間倍率を設定しました");
+    }
     if(b.dataset.boostTrialBuy!==undefined){
+      if(readOnly||store.blocked)return;
       const id=Number(b.dataset.boostTrialBuy),q=G.boostTrialPurchaseQuote(state,id);
       if(!q.ok)return toast(q.reason);
-      if(state.settings.confirmBoostUpgrade&&!await ask("BOOST強化",`${["基礎獲得","オフライン獲得","容量","時間倍率","消費効率"][id]}をLv.${q.next}へ。費用：${duration(q.cost)} BOOST。`,"BOOSTで購入"))return;
+      if(state.settings.confirmBoostUpgrade&&!await ask("BOOST強化",`${["基礎獲得","オフライン獲得","容量","時間倍率","消費効率"][id]}をLv.${q.next}へ。費用：${boostCostText(q.cost)} BOOST。`,"BOOSTで購入"))return;
       checkpoint();return resultDone(G.buyBoostTrialUpgrade(state,id));
     }
     if(b.dataset.boostUpgrade!==undefined){resultDone(G.labBoostUpgrade(state,Number(b.dataset.boostUpgrade)));return;}
@@ -2186,6 +2218,10 @@ document.addEventListener("click",async e=>{
       if(resultDone(r)){if(r.report)reportOffline(r.report);else toast("変更しました");}return;
     }
   }catch(error){toast("操作を中止しました："+error.message);console.error(error);}
+});
+document.addEventListener("keydown",e=>{
+  if(e.target.id!=="boostSpeedInput"||e.key!=="Enter"||e.isComposing)return;
+  e.preventDefault();$("sheetBody").querySelector("[data-boost-custom-apply]")?.click();
 });
 document.addEventListener("change",async e=>{
   const t=e.target;if(!state)return;
