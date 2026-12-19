@@ -154,12 +154,39 @@ try {
     assert.equal(await card.locator("[data-c-delta]").count(),1);
     assert.equal(await card.locator(".compact-campaign-info > *").count(),2);
   }
+  // Check the first manual source purchase before turning on auto-buy.
+  // Even a brief checkbox interaction can cross the next game-second boundary.
+  await page.evaluate(()=>window.KOTOWARI_DEBUG.open("time","flow"));
+  assert.equal(await page.evaluate(()=>window.KOTOWARI_DEBUG.state().time.unlocked),true);
+  assert.ok(await page.locator("#compactIncome").isHidden(),"existence rates must not leak into time");
+  assert.ok(await page.locator("#compactOrbHud").isHidden(),"shards must not leak into time");
+  assert.ok(await page.locator(".time-hex-core-symbol").isHidden());
+  assert.equal(await page.locator(".time-hex-node").count(),6);
+  await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","sources"));
+  assert.equal(await page.locator("[data-compact-card]").count(),1);
+  await checkQuotes("source");
+  await page.locator("[data-compact-buy]").first().click();
+  await page.waitForFunction(()=>!document.querySelector("#compactSourceIncome").hidden);
+  assert.ok(await page.locator("#compactIncome").isHidden(),"stage change closes DPS");
+  await page.locator("#compactDpsToggle").click();
+  assert.ok(await page.locator("#compactSourceIncome").isVisible(),"source income visible after purchase");
+  assert.equal(await page.locator("[data-c-name]").first().textContent(),"エルネ");
+  const order=await page.locator("[data-compact-card]").evaluateAll(cards=>cards.map(card=>Number(card.dataset.compactCard.split(":")[1])));
+  assert.deepEqual(order,[...order].sort((a,b)=>a-b));
+  assert.notEqual(await page.locator("#compactSourceIncome strong").textContent(),"0");
+  assert.ok(await page.locator("[data-compact-card] [data-c-level]").last().textContent().then(v=>v.includes("/10,000")));
+  assert.ok(await page.locator("[data-compact-card] [data-c-effect]").last().textContent().then(v=>v.endsWith("/s")));
+  assert.ok(await page.locator("[data-compact-card] [data-c-delta]").last().count());
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("automation","auto-existence"));
   assert.equal(await page.locator("[data-compact-auto]").count(),4);
   const hint=page.locator("[data-purchase-hint]");
   assert.ok(await hint.evaluate(n=>n.scrollWidth<=n.clientWidth));
   await page.locator('[data-compact-auto="source"]').check();
   assert.match(await hint.textContent(),/源に集中/);
+  // Wait for an actual automatic purchase instead of assuming a tick cannot occur.
+  await page.waitForFunction(()=>window.KOTOWARI_DEBUG.state().compactEconomy.front>0,null,{timeout:10000});
   await page.locator('[data-compact-auto="source"]').uncheck();
   await page.locator("[data-auto-master]").uncheck();
   assert.equal(await page.evaluate(()=>window.KOTOWARI_DEBUG.state().compactEconomy.settings.master),false);
@@ -196,28 +223,6 @@ try {
   assert.equal(await priority.inputValue(),"cheap");
   assert.equal(await page.evaluate(()=>window.KOTOWARI_DEBUG.state().compactEconomy.settings.moment),true);
 
-  await page.evaluate(()=>window.KOTOWARI_DEBUG.open("time","flow"));
-  assert.equal(await page.evaluate(()=>window.KOTOWARI_DEBUG.state().time.unlocked),true);
-  assert.ok(await page.locator("#compactIncome").isHidden(),"existence rates must not leak into time");
-  assert.ok(await page.locator("#compactOrbHud").isHidden(),"shards must not leak into time");
-  assert.ok(await page.locator(".time-hex-core-symbol").isHidden());
-  assert.equal(await page.locator(".time-hex-node").count(),6);
-  await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","sources"));
-  assert.equal(await page.locator("[data-compact-card]").count(),1);
-  await checkQuotes("source");
-  await page.locator("[data-compact-buy]").first().click();
-  await page.waitForFunction(()=>!document.querySelector("#compactSourceIncome").hidden);
-  assert.ok(await page.locator("#compactIncome").isHidden(),"stage change closes DPS");
-  await page.locator("#compactDpsToggle").click();
-  assert.ok(await page.locator("#compactSourceIncome").isVisible(),"source income visible after purchase");
-  assert.equal(await page.locator("[data-c-name]").first().textContent(),"エルネ");
-  const order=await page.locator("[data-compact-card]").evaluateAll(cards=>cards.map(card=>Number(card.dataset.compactCard.split(":")[1])));
-  assert.deepEqual(order,[...order].sort((a,b)=>a-b));
-  assert.notEqual(await page.locator("#compactSourceIncome strong").textContent(),"0");
-  assert.ok(await page.locator("[data-compact-card] [data-c-level]").last().textContent().then(v=>v.includes("/10,000")));
-  assert.ok(await page.locator("[data-compact-card] [data-c-effect]").last().textContent().then(v=>v.endsWith("/s")));
-  assert.ok(await page.locator("[data-compact-card] [data-c-delta]").last().count());
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await page.evaluate(()=>window.KOTOWARI_DEBUG.save());
   await page.reload();await page.waitForFunction(()=>window.KOTOWARI_DEBUG?.state()?.compactEconomy);
   assert.ok(await page.evaluate(()=>window.KOTOWARI_DEBUG.state().compactEconomy.moment[0]>3000));
