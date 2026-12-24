@@ -1,0 +1,681 @@
+/* v3.76 UI upgrade — final presentation layer.
+   Presentation only: no layout geometry contracts, ids, data attributes,
+   economy values or save formats are changed here. The stellar layer owns
+   the stage-tinted dark material; this layer unifies tokens, hierarchy,
+   state expression and touch ergonomics across the whole game. */
+
+/* ---------- Design tokens ---------- */
+body.compact-campaign:not(.compact-light,.high-contrast){
+  --ui-radius-s:10px;
+  --ui-radius-m:14px;
+  --ui-radius-l:18px;
+  --ui-gap:10px;
+  --ui-ink:#f4f8ff;
+  --ui-muted:#c3d2e8;
+  --ui-faint:#93a7c4;
+  --ui-accent:var(--stage-light,#a2f4ff);
+  --ui-line:rgb(var(--stage-rgb,106 224 251) / .30);
+  --ui-line-soft:rgb(var(--stage-rgb,106 224 251) / .16);
+  --ui-surface:linear-gradient(160deg,rgb(var(--stage-rgb,106 224 251) / .07),transparent 55%),linear-gradient(180deg,#132238f2,#0a1424f7);
+  --ui-surface-raised:linear-gradient(160deg,rgb(var(--stage-rgb,106 224 251) / .13),transparent 60%),linear-gradient(180deg,#182a44f5,#0d1930f8);
+  --ui-shadow:0 6px 18px #02060f59,inset 0 1px #f0faff14;
+  --ui-shadow-raised:0 10px 26px #02060f73,inset 0 1px #f0faff1f;
+  --ui-focus:0 0 0 2px #050b15,0 0 0 4px var(--ui-accent);
+}
+
+/* ---------- Typography hierarchy (all modes) ---------- */
+#appRoot{font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+#appRoot :is(.primary-value,#compactOrbBalance,.common-info-copy strong,.stat-number){font-variant-numeric:tabular-nums;letter-spacing:.01em}
+#sheetBody :is(h3,.compact-campaign-section){letter-spacing:.06em}
+#sheetBody :is(small,.panel-intro,.tiny,.status-note){line-height:1.55}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody h3{
+  color:var(--ui-ink)!important;font-size:15px;font-weight:750;
+  margin:18px 2px 10px;padding-bottom:7px;
+  border-bottom:1px solid var(--ui-line-soft);
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody h3:first-child{margin-top:4px}
+body.compact-campaign:not(.compact-light,.high-contrast) .stage-kicker{letter-spacing:.32em;color:var(--ui-faint)!important}
+body.compact-campaign:not(.compact-light,.high-contrast) #stageTitle{letter-spacing:.14em;font-weight:700}
+body.compact-campaign:not(.compact-light,.high-contrast) .primary-value{
+  color:var(--ui-ink)!important;font-weight:800;
+  text-shadow:0 0 18px rgb(var(--stage-rgb,106 224 251) / .35);
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .stage-resource-label{color:var(--ui-muted)!important;letter-spacing:.18em}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody :is(small,.panel-intro,.tiny,.status-note){color:var(--ui-muted)!important}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody :is(.kw-card,.kw-row) strong{color:var(--ui-ink)!important}
+
+/* ---------- Top bar / HUD ---------- */
+body.compact-campaign:not(.compact-light,.high-contrast) .app-top{
+  border-bottom:1px solid var(--ui-line-soft)!important;
+  padding-top:env(safe-area-inset-top);
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .brand-mark{
+  display:inline-grid;place-items:center;
+  border:1px solid var(--ui-line);border-radius:50%;
+  box-shadow:inset 0 0 10px rgb(var(--stage-rgb,106 224 251) / .25),0 0 12px rgb(var(--stage-rgb,106 224 251) / .18);
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .brand-caption{letter-spacing:.34em;color:var(--ui-muted)!important}
+body.compact-campaign:not(.compact-light,.high-contrast) #activeStageTitle{color:var(--ui-ink)!important;letter-spacing:.08em}
+body.compact-campaign:not(.compact-light,.high-contrast) :is(.run-indicator,#saveIndicator){color:var(--ui-faint)!important}
+body.compact-campaign:not(.compact-light,.high-contrast) .common-info-item{
+  border-radius:var(--ui-radius-m)!important;box-shadow:var(--ui-shadow)!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .common-info-copy small{color:var(--ui-faint)!important;letter-spacing:.14em}
+body.compact-campaign:not(.compact-light,.high-contrast) .common-info-copy strong{color:var(--ui-ink)!important;font-size:17px;font-weight:800}
+body.compact-campaign:not(.compact-light,.high-contrast) :is(.stage-hud,#compactIncome){
+  border-radius:var(--ui-radius-l)!important;box-shadow:var(--ui-shadow-raised)!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .world-matrix{
+  border:1px solid var(--ui-line-soft);border-radius:var(--ui-radius-m);
+  background:var(--ui-surface);box-shadow:var(--ui-shadow);
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .matrix-meter{
+  height:6px;border-radius:99px;background:#ffffff14;overflow:hidden;display:block;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .matrix-meter>i{
+  display:block;height:100%;border-radius:99px;
+  background:linear-gradient(90deg,rgb(var(--stage-rgb,106 224 251) / .55),var(--ui-accent));
+  box-shadow:0 0 10px rgb(var(--stage-rgb,106 224 251) / .5);
+}
+
+/* ---------- Sheet / navigation ---------- */
+body.compact-campaign:not(.compact-light,.high-contrast) #sheet{
+  border-top:1px solid var(--ui-line)!important;
+  border-radius:22px 22px 0 0;
+  box-shadow:0 -14px 38px #01040bd9,inset 0 1px #f0faff1a!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetHandle{position:relative;border-bottom:1px solid var(--ui-line-soft)!important}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetHandle::before{
+  content:"";position:absolute;top:5px;left:50%;transform:translateX(-50%);
+  width:42px;height:4px;border-radius:99px;background:rgb(var(--stage-rgb,106 224 251) / .45);
+  pointer-events:none;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetHeading{color:var(--ui-ink)!important;letter-spacing:.1em;font-weight:750}
+body.compact-campaign:not(.compact-light,.high-contrast) .sheet-overline{letter-spacing:.34em;color:var(--ui-faint)!important}
+body.compact-campaign:not(.compact-light,.high-contrast) #childTabs button{
+  min-height:40px;border-radius:99px!important;color:var(--ui-muted)!important;
+  border:1px solid transparent!important;background:transparent!important;
+  transition:color .16s ease,background-color .16s ease,border-color .16s ease;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #childTabs button.active{
+  color:var(--ui-ink)!important;border-color:var(--ui-line)!important;
+  background:var(--ui-surface-raised)!important;
+  box-shadow:inset 0 -2px 0 var(--ui-accent),var(--ui-shadow)!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #stageNav{
+  border-top:1px solid var(--ui-line-soft)!important;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #stageNav button{border-radius:var(--ui-radius-m)!important;color:var(--ui-muted)!important}
+body.compact-campaign:not(.compact-light,.high-contrast) #stageNav button.active{
+  color:var(--ui-ink)!important;border-color:var(--ui-line)!important;
+  box-shadow:inset 0 2px 0 var(--ui-accent),var(--ui-shadow)!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody{scrollbar-width:thin;scrollbar-color:rgb(var(--stage-rgb,106 224 251) / .4) transparent}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody::-webkit-scrollbar{width:5px}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody::-webkit-scrollbar-thumb{border-radius:99px;background:rgb(var(--stage-rgb,106 224 251) / .35)}
+
+/* ---------- Cards & buttons: state expression ---------- */
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody :is(.kw-card,.kw-row,.compact-campaign-card,.compact-campaign-auto-row,.automation-card,.empty-state,.time-growth-card,.principle-row,.common-info-detail){
+  border-radius:var(--ui-radius-l)!important;
+  border:1px solid var(--ui-line-soft)!important;
+  background:var(--ui-surface)!important;
+  box-shadow:var(--ui-shadow)!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody .kw-list{display:grid;gap:var(--ui-gap)}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody :is(.kw-card,.compact-campaign-card):has(button:enabled){
+  border-color:var(--ui-line)!important;background:var(--ui-surface-raised)!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .badge{
+  border:1px solid var(--ui-line-soft);border-radius:99px;
+  padding:2px 9px;color:var(--ui-accent)!important;
+  background:rgb(var(--stage-rgb,106 224 251) / .1);
+  font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap;
+}
+#appRoot button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody :is(.wide-button,.buy-button,.compact-campaign-buy,.link-button){
+  min-height:44px;border-radius:var(--ui-radius-m)!important;
+  font-weight:750;letter-spacing:.03em;
+  transition:filter .14s ease,transform .1s ease,border-color .14s ease;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody :is(.wide-button,.buy-button,.compact-campaign-buy):enabled:not(.danger){
+  border:1px solid var(--ui-line)!important;
+  background:linear-gradient(160deg,rgb(var(--stage-rgb,106 224 251) / .24),rgb(var(--stage-rgb,106 224 251) / .08) 60%),#14263f!important;
+  color:var(--ui-ink)!important;
+  box-shadow:inset 0 1px #ffffff2b,0 4px 14px #02060f66!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #appRoot button:enabled:active{transform:scale(.985);filter:brightness(1.18)}
+body.compact-campaign:not(.compact-light,.high-contrast) #appRoot button:disabled{opacity:.52;filter:saturate(.55)}
+body.compact-campaign:not(.compact-light,.high-contrast) #appRoot :is(button,input,select,[tabindex]):focus-visible{
+  outline:none!important;box-shadow:var(--ui-focus)!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #appRoot :is(.icon-button,.buy-mode-cycle){
+  border-radius:var(--ui-radius-s)!important;border:1px solid var(--ui-line-soft)!important;
+  color:var(--ui-ink)!important;background:var(--ui-surface)!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #purchaseToolbar button{
+  min-height:38px;border-radius:99px!important;color:var(--ui-muted)!important;
+  border:1px solid var(--ui-line-soft)!important;background:var(--ui-surface)!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #purchaseToolbar button[aria-pressed="true"]{
+  color:var(--ui-ink)!important;border-color:var(--ui-accent)!important;
+  box-shadow:inset 0 -2px 0 var(--ui-accent)!important;
+}
+
+/* ---------- Progress ---------- */
+body.compact-campaign:not(.compact-light,.high-contrast) .slim-progress{
+  height:8px;border-radius:99px;overflow:hidden;
+  background:#ffffff12!important;box-shadow:inset 0 1px 3px #0009;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .slim-progress>i{
+  display:block;height:100%;border-radius:99px;
+  background:linear-gradient(90deg,rgb(var(--stage-rgb,106 224 251) / .5),var(--ui-accent))!important;
+  box-shadow:0 0 12px rgb(var(--stage-rgb,106 224 251) / .55);
+  transition:width .35s ease;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .buy-progress{
+  height:5px;border-radius:99px;overflow:hidden;background:#ffffff10;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .buy-progress>i{
+  display:block;height:100%;border-radius:99px;
+  background:linear-gradient(90deg,rgb(var(--stage-rgb,106 224 251) / .45),var(--ui-accent))!important;
+}
+
+/* ---------- BOOST: long-term growth readability ---------- */
+body.compact-campaign:not(.compact-light,.high-contrast) .boost-status-card{
+  border-color:var(--ui-line)!important;background:var(--ui-surface-raised)!important;
+  box-shadow:var(--ui-shadow-raised)!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .boost-status-card [data-boost-remaining]{
+  font-size:22px;font-weight:850;letter-spacing:.02em;color:var(--ui-ink)!important;
+  text-shadow:0 0 16px rgb(var(--stage-rgb,106 224 251) / .35);
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .boost-status-card .slim-progress{margin:10px 0 8px}
+body.compact-campaign:not(.compact-light,.high-contrast) .boost-rate-line{
+  display:block;margin-top:6px;padding:7px 10px;border-radius:var(--ui-radius-s);
+  border:1px solid var(--ui-line-soft);
+  background:rgb(var(--stage-rgb,106 224 251) / .08);
+  color:var(--ui-ink)!important;font-weight:700;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .boost-trial-card .card-top strong{font-size:14.5px}
+body.compact-campaign:not(.compact-light,.high-contrast) .boost-gain-preview{
+  display:block;margin-top:7px;padding:6px 10px;
+  border-left:3px solid var(--ui-accent);border-radius:0 var(--ui-radius-s) var(--ui-radius-s) 0;
+  background:rgb(var(--stage-rgb,106 224 251) / .09);
+  color:var(--ui-ink)!important;font-weight:700;font-variant-numeric:tabular-nums;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .boost-speed-controls{gap:8px}
+body.compact-campaign:not(.compact-light,.high-contrast) .boost-speed-presets button,
+body.compact-campaign:not(.compact-light,.high-contrast) .boost-speed-input button{
+  min-height:44px;border-radius:var(--ui-radius-s)!important;
+  border:1px solid var(--ui-line-soft)!important;background:var(--ui-surface)!important;color:var(--ui-muted)!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .boost-speed-presets button[aria-pressed="true"]{
+  color:var(--ui-ink)!important;border-color:var(--ui-accent)!important;
+  background:var(--ui-surface-raised)!important;
+  box-shadow:inset 0 -2px 0 var(--ui-accent)!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #boostSpeedInput{
+  min-height:44px;border-radius:var(--ui-radius-s);
+  border:1px solid var(--ui-line-soft);background:#081222;color:var(--ui-ink);
+  font-variant-numeric:tabular-nums;text-align:center;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .boost-audit summary{cursor:pointer;color:var(--ui-muted)!important;font-weight:700}
+
+/* ---------- Dialogs / notices / toast ---------- */
+body.compact-campaign:not(.compact-light,.high-contrast) :is(#organizerDrawer,#confirmDialog){
+  border-radius:20px!important;border:1px solid var(--ui-line)!important;
+  box-shadow:0 24px 60px #01040bd9,var(--ui-shadow)!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) :is(#toast,#noticeBar,#updateBar){
+  border-radius:var(--ui-radius-m)!important;border:1px solid var(--ui-line)!important;
+  box-shadow:var(--ui-shadow-raised)!important;color:var(--ui-ink)!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #confirmDialog .dialog-actions button{
+  min-height:46px;border-radius:var(--ui-radius-m);font-weight:750;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #confirmYes{
+  border:1px solid var(--ui-accent);color:var(--ui-ink);
+  background:linear-gradient(160deg,rgb(var(--stage-rgb,106 224 251) / .3),rgb(var(--stage-rgb,106 224 251) / .1)),#14263f;
+}
+
+/* ---------- Narrow screens ---------- */
+@media (max-width:380px){
+  body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody :is(.kw-card,.compact-campaign-card){border-radius:var(--ui-radius-m)!important}
+  body.compact-campaign:not(.compact-light,.high-contrast) .boost-status-card [data-boost-remaining]{font-size:19px}
+  body.compact-campaign:not(.compact-light,.high-contrast) #childTabs button{min-height:38px;font-size:11.5px;padding-inline:10px}
+  body.compact-campaign:not(.compact-light,.high-contrast) .common-info-copy strong{font-size:15px}
+  body.compact-campaign:not(.compact-light,.high-contrast) .boost-speed-presets{flex-wrap:wrap}
+}
+
+/* ---------- Accessibility / power settings ---------- */
+body.high-contrast #appRoot :is(button,input,select,[tabindex]):focus-visible{
+  outline:3px solid currentColor!important;outline-offset:2px;
+}
+body.high-contrast #sheetBody :is(.kw-card,.kw-row,.compact-campaign-card){border-width:2px!important}
+body.high-contrast .slim-progress{outline:1px solid currentColor}
+body:is(.reduced-motion,.low-power) #appRoot :is(button,.slim-progress>i,#childTabs button){transition:none!important}
+body:is(.reduced-motion,.low-power) #appRoot button:enabled:active{transform:none}
+body.low-power.compact-campaign:not(.compact-light,.high-contrast) #appRoot :is(.kw-card,.stage-hud,#sheet,.boost-status-card){box-shadow:none!important}
+@media (prefers-reduced-motion:reduce){
+  #appRoot :is(button,.slim-progress>i,#childTabs button){transition:none!important}
+  #appRoot button:enabled:active{transform:none}
+}
+
+/* =====================================================================
+   v3.76 affordance pass — 「説明」と「操作」の境を質感で分ける。
+   Read-only information is a flat, quiet surface (no lift, weak edge,
+   default cursor). Anything operable is a raised control surface with a
+   lit top edge, a firm bottom edge, pointer cursor and clear
+   hover / active / selected / disabled states. Presentation only.
+   ===================================================================== */
+
+/* ---------- Material tokens ---------- */
+body.compact-campaign:not(.compact-light,.high-contrast){
+  --ui-info-surface:linear-gradient(180deg,#0d1830cc,#091222d9);
+  --ui-info-line:rgb(var(--stage-rgb,106 224 251) / .13);
+  --ui-control-surface:linear-gradient(165deg,rgb(var(--stage-rgb,106 224 251) / .20),rgb(var(--stage-rgb,106 224 251) / .05) 58%),linear-gradient(180deg,#1a2c49,#101f36);
+  --ui-control-line:rgb(var(--stage-rgb,106 224 251) / .48);
+  --ui-control-edge:#040a16;
+  --ui-control-shadow:inset 0 1px #ffffff30,inset 0 -1px #00000055,0 3px 0 var(--ui-control-edge),0 7px 16px #02060f59;
+  --ui-control-shadow-hover:inset 0 1px #ffffff3d,inset 0 -1px #00000055,0 4px 0 var(--ui-control-edge),0 10px 20px #02060f66;
+  --ui-control-shadow-active:inset 0 2px 7px #00000066,inset 0 1px #ffffff14,0 1px 0 var(--ui-control-edge);
+  --ui-field-surface:linear-gradient(180deg,#060e1d,#0a1626);
+  --ui-field-shadow:inset 0 2px 6px #00000073,inset 0 -1px #ffffff12;
+  --ui-action-zone:linear-gradient(180deg,rgb(var(--stage-rgb,106 224 251) / .10),rgb(var(--stage-rgb,106 224 251) / .03));
+}
+
+/* ---------- 1. Information surfaces: flat and quiet ---------- */
+/* Cards/rows with no operable descendant are reading matter only. */
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody :is(.kw-card,.kw-row,.compact-campaign-auto-row,.automation-overview,.automation-line,.time-growth-card,.principle-row,.common-info-detail,.ux-next-step,.compact-strategy,.empty-state,.automation-empty):not(:has(button,input,select,textarea,a[href],summary)){
+  background:var(--ui-info-surface)!important;
+  border:1px solid var(--ui-info-line)!important;
+  box-shadow:none!important;
+  cursor:default;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) :is(.stage-hud,.world-matrix,#compactIncome,.compact-income-item,.run-indicator,#saveIndicator,.stage-resource-list .stage-stat,.scene-stat,.telemetry-card,.stat-card,.knowledge-card,.concept-card){
+  box-shadow:none!important;cursor:default;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) :is(.stage-hud,.world-matrix){
+  border:1px solid var(--ui-info-line)!important;
+  background:var(--ui-info-surface)!important;
+}
+/* Notes and introductions read as prose, never as panels to tap. */
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody :is(.panel-intro,.status-note){
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  border-left:2px solid var(--ui-info-line)!important;
+  border-radius:0!important;padding:2px 0 2px 10px;
+  cursor:default;
+}
+/* Badges are labels: squared, flat, no button pill. */
+body.compact-campaign:not(.compact-light,.high-contrast) .badge{
+  border-radius:5px;padding:1px 7px;
+  border:1px solid var(--ui-info-line);
+  background:rgb(var(--stage-rgb,106 224 251) / .06);
+  box-shadow:none;cursor:default;font-weight:650;
+}
+/* Progress is a gauge, not a slider: recessed track, no thumb. */
+body.compact-campaign:not(.compact-light,.high-contrast) :is(.slim-progress,.buy-progress,.matrix-meter,.converge-gauge){
+  cursor:default;pointer-events:none;
+}
+
+/* ---------- 2. Operable surfaces: raised controls ---------- */
+body.compact-campaign:not(.compact-light,.high-contrast) #appRoot :is(button,a.link-button,summary,label:has(>input[type=checkbox]),label:has(>select),label:has(>input:not([type=checkbox]))){
+  cursor:pointer;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody :is(.wide-button,.buy-button,.compact-campaign-buy,.link-button,.automation-mode-button,.shared-management-links button,.ux-next-step button,.ops-subnav button,.source-summary,.moment-groups button,.favorite-pin button,.stage-world-links button,.stage-planet-strip button,.invest-choices button,.sub-grid button,.row-grid button,.dialog-actions button,#organizerLinks button):enabled:not(.danger){
+  border:1px solid var(--ui-control-line)!important;
+  background:var(--ui-control-surface)!important;
+  color:var(--ui-ink)!important;
+  box-shadow:var(--ui-control-shadow)!important;
+}
+@media (hover:hover){
+  body.compact-campaign:not(.compact-light,.high-contrast) #appRoot button:enabled:hover,
+  body.compact-campaign:not(.compact-light,.high-contrast) #appRoot a.link-button:hover{
+    filter:brightness(1.14);
+    box-shadow:var(--ui-control-shadow-hover)!important;
+  }
+  body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody label.kw-row:has(input,select):hover{
+    border-color:var(--ui-control-line)!important;
+  }
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #appRoot button:enabled:active{
+  transform:translateY(2px);
+  box-shadow:var(--ui-control-shadow-active)!important;
+  filter:brightness(1.1);
+}
+/* Disabled = visibly inert: flat, dashed edge, no lift, reason stays legible. */
+body.compact-campaign:not(.compact-light,.high-contrast) #appRoot button:disabled{
+  opacity:1;filter:saturate(.35);
+  border:1px dashed rgb(var(--stage-rgb,106 224 251) / .28)!important;
+  background:repeating-linear-gradient(135deg,#0b1626 0 8px,#0d1a2e 8px 16px)!important;
+  color:var(--ui-faint)!important;
+  box-shadow:none!important;cursor:not-allowed;transform:none;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #appRoot button:disabled :is(strong,small,span){color:var(--ui-faint)!important}
+
+/* ---------- 3. Cards split into information zone / action zone ---------- */
+/* A card that contains controls keeps a quiet frame; the control inside
+   carries the lift, separated by a divider and an action-zone tint. */
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody :is(.kw-card,.kw-row):has(button,input,select,textarea,a[href],summary){
+  background:var(--ui-info-surface)!important;
+  border:1px solid var(--ui-line-soft)!important;
+  box-shadow:none!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody :is(.kw-card,.kw-row) > :is(.wide-button,.link-button){
+  margin-top:10px;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody .kw-card:has(> .wide-button,> .link-button,> .sub-grid,> .invest-choices){
+  padding-bottom:12px;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody :is(.sub-grid,.invest-choices,.dialog-actions){
+  gap:8px;
+}
+/* Purchase cards: left = information, right/bottom = the one operable cell. */
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody .compact-campaign-card{
+  background:var(--ui-info-surface)!important;
+  border:1px solid var(--ui-info-line)!important;
+  box-shadow:none!important;cursor:default;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody .compact-campaign-info{
+  cursor:default;padding-right:2px;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody .compact-campaign-buy:enabled{
+  border:1px solid var(--ui-accent)!important;
+  border-radius:9px!important;
+  box-shadow:var(--ui-control-shadow)!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody .compact-campaign-buy:disabled{
+  border-radius:9px!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody .purchase-card{
+  background:var(--ui-info-surface)!important;
+  border:1px solid var(--ui-info-line)!important;
+  box-shadow:none!important;cursor:default;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody .purchase-card > .dense-purchase-button:enabled{
+  border:1px solid var(--ui-accent)!important;
+  box-shadow:var(--ui-control-shadow)!important;
+}
+/* Detail (⋯) buttons are small but must read as buttons, not decoration. */
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody :is(.moment-detail-button,.source-detail-button,.engraving-detail-button,.more-button){
+  border:1px solid var(--ui-control-line)!important;
+  background:var(--ui-control-surface)!important;
+  color:var(--ui-ink)!important;
+  border-radius:8px!important;
+  box-shadow:var(--ui-control-shadow)!important;
+  min-width:32px;min-height:32px;
+}
+
+/* ---------- 4. Whole-surface controls say so ---------- */
+/* Common-info tiles open a detail view: chevron + raised edge. */
+body.compact-campaign:not(.compact-light,.high-contrast) .common-info-item{
+  position:relative;
+  border:1px solid var(--ui-control-line)!important;
+  background:var(--ui-control-surface)!important;
+  box-shadow:var(--ui-control-shadow)!important;
+  padding-right:18px!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .common-info-item::after{
+  content:"›";position:absolute;right:7px;top:50%;transform:translateY(-50%);
+  color:var(--ui-accent);font-size:16px;font-weight:700;pointer-events:none;
+}
+/* Organizer / menu rows are navigation: chevron already in markup, add lift. */
+body.compact-campaign:not(.compact-light,.high-contrast) #organizerLinks button{
+  border:1px solid var(--ui-control-line)!important;
+  background:var(--ui-control-surface)!important;
+  box-shadow:var(--ui-control-shadow)!important;
+  min-height:48px;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .locked-stage-menu{
+  border:1px dashed var(--ui-info-line)!important;background:var(--ui-info-surface)!important;
+  box-shadow:none!important;cursor:default;
+}
+/* The playfield is the main tap target; the HUD above it is not. */
+body.compact-campaign:not(.compact-light,.high-contrast) #touchField{cursor:pointer}
+body.compact-campaign:not(.compact-light,.high-contrast) #touchField:focus-visible{
+  outline:2px solid var(--ui-accent);outline-offset:-6px;border-radius:18px;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) :is(.world-header,.world-matrix,#compactOrbHud .compact-orb-balance){cursor:default}
+/* Sheet handle is draggable: grab cursor + grabber already drawn. */
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetHandle{cursor:grab;touch-action:none}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetHandle:active{cursor:grabbing}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetHandle button{cursor:pointer}
+
+/* ---------- 5. Tabs, segmented choices, toolbar ---------- */
+body.compact-campaign:not(.compact-light,.high-contrast) :is(.moment-groups,.automation-modes,.boost-speed-presets,.stage-world-links,.stage-planet-strip){
+  background:#060e1d99;border:1px solid var(--ui-info-line);
+  border-radius:14px;padding:3px;box-shadow:var(--ui-field-shadow);
+}
+body.compact-campaign:not(.compact-light,.high-contrast) :is(#childTabs,#stageNav,.moment-groups,.automation-modes,.boost-speed-presets) button{
+  border:1px solid transparent!important;background:transparent!important;
+  box-shadow:none!important;color:var(--ui-muted)!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) :is(#childTabs,#stageNav,.moment-groups,.automation-modes,.boost-speed-presets) button:is(.active,[aria-pressed="true"]){
+  border:1px solid var(--ui-control-line)!important;
+  background:var(--ui-control-surface)!important;
+  color:var(--ui-ink)!important;
+  box-shadow:var(--ui-control-shadow)!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #purchaseToolbar button{
+  border:1px solid var(--ui-control-line)!important;
+  background:var(--ui-control-surface)!important;
+  box-shadow:var(--ui-control-shadow)!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #purchaseToolbar button[aria-pressed="true"]{
+  border-color:var(--ui-accent)!important;
+  box-shadow:var(--ui-control-shadow-active),inset 0 -2px 0 var(--ui-accent)!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) :is(.icon-button,.buy-mode-cycle,#compactDpsToggle,.boost-quick,.automation-quick){
+  border:1px solid var(--ui-control-line)!important;
+  background:var(--ui-control-surface)!important;
+  color:var(--ui-ink)!important;
+  box-shadow:var(--ui-control-shadow)!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #compactDpsToggle[aria-expanded="true"]{
+  border-color:var(--ui-accent)!important;
+  box-shadow:var(--ui-control-shadow-active)!important;
+}
+
+/* ---------- 6. Fields: recessed, editable, distinct from buttons ---------- */
+body.compact-campaign:not(.compact-light,.high-contrast) #appRoot :is(.input-select,input[type="text"],input[type="search"],input[type="number"],input[type="file"],textarea){
+  background:var(--ui-field-surface)!important;
+  border:1px solid var(--ui-control-line)!important;
+  box-shadow:var(--ui-field-shadow)!important;
+  color:var(--ui-ink)!important;
+  border-radius:var(--ui-radius-s)!important;
+  cursor:text;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #appRoot select.input-select{cursor:pointer}
+body.compact-campaign:not(.compact-light,.high-contrast) #appRoot :is(.input-select,input,textarea):disabled{
+  border-style:dashed!important;opacity:.55;cursor:not-allowed;box-shadow:none!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #appRoot :is(input,select,textarea)::placeholder{color:var(--ui-faint)}
+/* Setting rows: the whole row toggles, so the row is the control. */
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody label.kw-row:has(input[type=checkbox],select){
+  border:1px solid var(--ui-line-soft)!important;
+  background:linear-gradient(180deg,#101e35cc,#0b1626d9)!important;
+  box-shadow:none!important;min-height:52px;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody label.kw-row:has(input[type=checkbox]:checked){
+  border-color:var(--ui-control-line)!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody label.kw-row > input[type=checkbox]{
+  width:24px;height:24px;accent-color:var(--ui-accent);cursor:pointer;flex:none;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .automation-toggle input[type=checkbox]{
+  cursor:pointer;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .automation-toggle input[type=checkbox]:disabled{cursor:not-allowed}
+
+/* ---------- 7. Disclosure: summary is a control bar, body is prose ---------- */
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody details{
+  border:1px solid var(--ui-info-line);border-radius:var(--ui-radius-m);
+  background:var(--ui-info-surface);box-shadow:none;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody details > summary{
+  display:flex;align-items:center;gap:8px;min-height:44px;
+  padding:8px 12px;list-style:none;cursor:pointer;
+  border-radius:var(--ui-radius-m);
+  background:var(--ui-control-surface);
+  border:1px solid var(--ui-control-line);
+  box-shadow:var(--ui-control-shadow);
+  color:var(--ui-ink)!important;font-weight:700;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody details > summary::-webkit-details-marker{display:none}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody details > summary::before{
+  content:"›";flex:none;color:var(--ui-accent);font-size:17px;font-weight:800;
+  transition:transform .16s ease;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody details[open] > summary::before{transform:rotate(90deg)}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody details[open] > summary{
+  border-radius:var(--ui-radius-m) var(--ui-radius-m) 0 0;
+  box-shadow:var(--ui-control-shadow-active);
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #sheetBody details > :not(summary){
+  cursor:default;
+}
+
+/* ---------- 8. BOOST: status is information, presets/buy are controls ---------- */
+body.compact-campaign:not(.compact-light,.high-contrast) .boost-status-card{
+  background:var(--ui-info-surface)!important;
+  border:1px solid var(--ui-line-soft)!important;
+  box-shadow:none!important;cursor:default;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .boost-rate-line{
+  border:0!important;background:transparent!important;
+  border-left:2px solid var(--ui-info-line)!important;border-radius:0!important;
+  padding:2px 0 2px 10px;cursor:default;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .boost-gain-preview{
+  background:transparent!important;cursor:default;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .boost-speed-controls{
+  margin-top:10px;padding:10px;border-radius:var(--ui-radius-m);
+  border:1px solid var(--ui-info-line);background:var(--ui-action-zone);
+}
+body.compact-campaign:not(.compact-light,.high-contrast) .boost-trial-card > .wide-button{margin-top:10px}
+
+/* ---------- 9. Dialogs, notices: message flat, actions raised ---------- */
+body.compact-campaign:not(.compact-light,.high-contrast) :is(#noticeBar,#updateBar,#uxNotice){
+  cursor:default;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) :is(#noticeBar,#updateBar,#uxNotice,#confirmDialog) button:enabled{
+  border:1px solid var(--ui-control-line)!important;
+  background:var(--ui-control-surface)!important;
+  box-shadow:var(--ui-control-shadow)!important;
+  min-height:44px;border-radius:var(--ui-radius-m)!important;
+}
+body.compact-campaign:not(.compact-light,.high-contrast) #toast{cursor:default;pointer-events:none}
+
+/* ---------- 10. Light theme: same material language, light palette ---------- */
+body.compact-campaign.compact-light #sheetBody :is(.kw-card,.kw-row,.empty-state,.automation-empty):not(:has(button,input,select,textarea,a[href],summary)){
+  box-shadow:none!important;cursor:default;
+}
+body.compact-campaign.compact-light #sheetBody :is(.panel-intro,.status-note){
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  border-left:2px solid #b9b2d9!important;border-radius:0!important;
+  padding:2px 0 2px 10px;cursor:default;
+}
+body.compact-campaign.compact-light .badge{
+  border-radius:5px;box-shadow:none;cursor:default;
+}
+body.compact-campaign.compact-light #appRoot button:enabled{
+  cursor:pointer;
+  box-shadow:inset 0 1px #ffffffcc,0 3px 0 #8f86c4,0 6px 14px #4a3f7d26;
+}
+body.compact-campaign.compact-light #appRoot button:enabled:active{
+  transform:translateY(2px);
+  box-shadow:inset 0 2px 6px #4a3f7d33,0 1px 0 #8f86c4;
+}
+body.compact-campaign.compact-light #appRoot button:disabled{
+  border-style:dashed!important;box-shadow:none!important;cursor:not-allowed;
+  filter:saturate(.4);
+}
+body.compact-campaign.compact-light #sheetBody .compact-campaign-card{cursor:default;box-shadow:none!important}
+body.compact-campaign.compact-light #sheetBody .compact-campaign-buy:enabled{
+  box-shadow:inset 0 1px #ffffff66,0 3px 0 #4a3f7d,0 6px 14px #4a3f7d33!important;
+}
+body.compact-campaign.compact-light .common-info-item{position:relative;padding-right:18px!important;cursor:pointer}
+body.compact-campaign.compact-light .common-info-item::after{
+  content:"›";position:absolute;right:7px;top:50%;transform:translateY(-50%);
+  font-size:16px;font-weight:700;pointer-events:none;opacity:.75;
+}
+body.compact-campaign.compact-light #sheetBody details > summary{
+  display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;list-style:none;
+}
+body.compact-campaign.compact-light #sheetBody details > summary::-webkit-details-marker{display:none}
+body.compact-campaign.compact-light #sheetBody details > summary::before{
+  content:"›";flex:none;font-size:17px;font-weight:800;transition:transform .16s ease;
+}
+body.compact-campaign.compact-light #sheetBody details[open] > summary::before{transform:rotate(90deg)}
+body.compact-campaign.compact-light #appRoot :is(.input-select,input[type="text"],input[type="search"],input[type="number"],textarea){
+  box-shadow:inset 0 2px 5px #4a3f7d26!important;cursor:text;
+}
+body.compact-campaign.compact-light #appRoot select.input-select{cursor:pointer}
+body.compact-campaign.compact-light #sheetBody label.kw-row:has(input[type=checkbox],select){cursor:pointer;min-height:52px}
+body.compact-campaign.compact-light #sheetBody label.kw-row > input[type=checkbox]{width:24px;height:24px;cursor:pointer;flex:none}
+body.compact-campaign.compact-light #touchField{cursor:pointer}
+body.compact-campaign.compact-light #sheetHandle{cursor:grab}
+body.compact-campaign.compact-light #sheetHandle:active{cursor:grabbing}
+
+/* ---------- 11. Settings & motion safety ---------- */
+body.high-contrast #appRoot button:enabled{border-width:2px!important;cursor:pointer}
+body.high-contrast #appRoot button:disabled{border-style:dashed!important;cursor:not-allowed}
+body.high-contrast #sheetBody :is(.panel-intro,.status-note){border-left:3px solid currentColor!important}
+body.high-contrast .badge{border-width:2px!important}
+body:is(.reduced-motion,.low-power) #appRoot :is(button,details>summary::before){transition:none!important}
+body:is(.reduced-motion,.low-power) #appRoot button:enabled:active{transform:none}
+body.low-power.compact-campaign:not(.compact-light,.high-contrast) #appRoot :is(button,.common-info-item,#organizerLinks button){
+  box-shadow:inset 0 1px #ffffff1f,0 2px 0 var(--ui-control-edge)!important;
+}
+@media (prefers-reduced-motion:reduce){
+  #appRoot :is(button,details>summary::before){transition:none!important}
+  #appRoot button:enabled:active{transform:none}
+}
+@media (max-width:380px){
+  body.compact-campaign:not(.compact-light,.high-contrast) .common-info-item{padding-right:15px!important}
+  body.compact-campaign:not(.compact-light,.high-contrast) .common-info-item::after{right:5px;font-size:14px}
+}
+
+/* ---------- 12. Centered node buttons keep their centering transform ----------
+   .engraving-node / .time-hex-node / .orb are positioned by
+   translate(-50%,-50%). The generic press rules above
+   (button:enabled:active{transform:translateY(2px)},
+   button:disabled{transform:none}, reduced-motion transform:none)
+   replaced that centering, so a node jumped by half its size on
+   mousedown: mouseup landed on the orbit behind it and the click
+   never fired (compact browser regression, engraving jump). Keep
+   the centering in every state; press feedback is added on top. */
+body.compact-campaign #appRoot :is(button.engraving-node,button.time-hex-node,button.orb){
+  transform:translate(-50%,-50%);
+}
+body.compact-campaign #appRoot :is(button.engraving-node,button.time-hex-node):enabled:active{
+  transform:translate(-50%,-50%) translateY(2px);
+}
+body.compact-campaign #appRoot button.orb:enabled:active{
+  transform:translate(-50%,-50%) scale(.97);
+}
+body.compact-campaign #appRoot :is(button.engraving-node,button.time-hex-node,button.orb):disabled{
+  transform:translate(-50%,-50%);
+}
+body.compact-campaign:is(.reduced-motion,.low-power) #appRoot :is(button.engraving-node,button.time-hex-node,button.orb):enabled:active{
+  transform:translate(-50%,-50%);
+}
+@media (prefers-reduced-motion:reduce){
+  body.compact-campaign #appRoot :is(button.engraving-node,button.time-hex-node,button.orb):enabled:active{
+    transform:translate(-50%,-50%);
+  }
+}
+/* Engraving atlas: decoration never intercepts the operable nodes. */
+body.compact-campaign #appRoot .engraving-orbit::before,
+body.compact-campaign #appRoot .engraving-orbit::after,
+body.compact-campaign #appRoot .engraving-ray,
+body.compact-campaign #appRoot .engraving-core,
+body.compact-campaign #appRoot .engraving-core::before{
+  pointer-events:none;
+}
+body.compact-campaign #appRoot .engraving-core{z-index:1}
+body.compact-campaign #appRoot .engraving-atlas .engraving-node{
+  z-index:2;pointer-events:auto;
+}

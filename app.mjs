@@ -21,7 +21,7 @@ import {purchasePreview} from "./purchase-preview-v338.mjs";
 import {momentBrief,compactEffectValue} from "./purchase-clarity-v339.mjs";
 import {UNLOCK_COPY,uxSnapshot,uxChanges,unlockRatio,accumulateTapGain,guideSteps,residueSnapshot,residueGains,mergeResidueFeedback,residueFeedbackRows} from "./ux-polish-v355.mjs";
 
-const APP_RELEASE="3.75";
+const APP_RELEASE="3.76";
 const $=id=>document.getElementById(id);
 // Keep stable DOM nodes during idle refreshes; only owned display regions use this cache.
 const renderedHTML=new WeakMap();
@@ -1064,8 +1064,10 @@ function boostHTML(){
     const labels=["BOOST基礎獲得速度","オフラインBOOST獲得倍率","BOOST容量","ゲーム内時間倍率","時間加速の消費効率"];
     const levels=s.trialLevels||[0,0,0,0,0],trialConfig=G.boostConfig(state);
     const view=(i,b,lv)=>[
-      duration(CONFIG.confirmed.boostOfflineSecondsPerHour*(1+lv[0]*trialConfig.baseGainStep))+"/時",
-      "×"+(1+lv[1]*trialConfig.offlineGainStep).toFixed(2),
+      compactMode?duration(G.compactBoostRatePerHour(lv[0],0))+"/時（基礎分）":
+        duration(CONFIG.confirmed.boostOfflineSecondsPerHour*(1+lv[0]*trialConfig.baseGainStep))+"/時",
+      compactMode?"×"+Math.exp(Math.log1p(trialConfig.longtermGainCoefficient*lv[1])/6).toFixed(3):
+        "×"+(1+lv[1]*trialConfig.offlineGainStep).toFixed(2),
       boostDuration(b.capacity),
       "×"+b.maxTimeMultiplier,
       "消費"+Number((b.consumptionFactor*100).toFixed(1))+"%"
@@ -1073,7 +1075,7 @@ function boostHTML(){
     return `<div class="kw-card boost-status-card">
       <div class="card-top"><strong data-boost-remaining>${boostDuration(s.seconds)} / ${boostDuration(v.capacity)}</strong><span class="badge" data-boost-state>${s.active?"加速中":"待機中"}</span></div>
       <div class="slim-progress"><i data-boost-progress style="width:${Math.min(100,100*s.seconds/v.capacity)}%"></i></div>
-      <small>オフライン +${duration(v.offlineRate*3600)}/時 · オンライン獲得なし · 時間×${v.timeMultiplier} · 消費係数 ${compactMode?Number(v.consumptionFactor.toFixed(3)):v.consumptionFactor.toFixed(2)}</small>
+      <small class="boost-rate-line">オフライン +${duration(v.offlineRate*3600)}/時 · オンライン獲得なし · 時間×${v.timeMultiplier} · 消費係数 ${compactMode?Number(v.consumptionFactor.toFixed(3)):v.consumptionFactor.toFixed(2)}</small>
       <small data-boost-fill>${extraStored>0?"旧残高を容量外で保護中":`満タンまで ${boostDuration(v.offlineRate>0?(v.capacity-s.seconds)/v.offlineRate:0)}（離席時間）`}</small>
       ${compactMode?`<div class="boost-speed-controls" aria-label="時間倍率選択">
         <div class="boost-speed-presets">${[2,3,5].map(m=>`<button type="button" data-boost-set="${m}" aria-pressed="${s.selectedMultiplier===m}" ${m>v.maxTimeMultiplier||readOnly||store.blocked?"disabled":""}>×${m}</button>`).join("")}
@@ -1087,13 +1089,16 @@ function boostHTML(){
     <h3>BOOST強化</h3>
     <div class="kw-list">${labels.map((label,i)=>{
       const q=G.boostTrialPurchaseQuote(state,i);
-      const lv=[...levels];lv[i]=Math.min(trialConfig.limits[i],lv[i]+1);
+      const limit=trialConfig.limits[i];
+      const lv=[...levels];lv[i]=limit===null?lv[i]+1:Math.min(limit,lv[i]+1);
       const nextState={...state,boost:{...state.boost,trialLevels:lv}};
       const after=G.boostValues(nextState);
+      const gainPreview=compactMode&&i<2?
+        `<small class="boost-gain-preview">獲得量 ${duration(v.offlineRate*3600)}/時 → ${duration(after.offlineRate*3600)}/時（+${(after.offlineRate*3600-v.offlineRate*3600).toFixed(3)}秒/時）</small>`:"";
       return `<div class="kw-card boost-trial-card">
-        <div class="card-top"><strong>${esc(label)}</strong><span class="badge">Lv.${levels[i]} / ${trialConfig.limits[i]}</span></div>
-        <small>${esc(view(i,v,levels))} ${q.current===trialConfig.limits[i]?"（上限）":"→ "+esc(view(i,after,lv))}</small>
-        <button class="wide-button" data-boost-trial-buy="${i}" ${!q.ok||readOnly||store.blocked?"disabled":""}>${compactMode&&q.cost!==undefined?"強化 · "+boostCostText(q.cost)+" BOOST":q.ok?"強化 · "+duration(q.cost)+" BOOST":esc(q.reason||"購入不可")}</button>
+        <div class="card-top"><strong>${esc(label)}</strong><span class="badge">Lv.${levels[i]}${limit===null?"":" / "+limit}</span></div>
+        <small>${esc(view(i,v,levels))} ${limit!==null&&q.current===limit?"（上限）":"→ "+esc(view(i,after,lv))}</small>${gainPreview}
+        <button class="wide-button" data-boost-trial-buy="${i}" ${!q.ok||readOnly||store.blocked?"disabled":""}${!q.ok&&q.reason?` title="${esc(q.reason)}" aria-label="${esc(label)}を強化。${esc(q.reason)}"`:""}>${q.cost!==undefined?"強化 · "+(compactMode?boostCostText(q.cost):duration(q.cost))+" BOOST"+(!q.ok?(q.reason==="BOOST残量が不足しています"?"（残量不足）":"（上限）"):""):esc(q.reason||"購入不可")}</button>
       </div>`;
     }).join("")}</div>
     ${migrationNote?`<details class="tiny muted"><summary>以前のBOOST情報</summary><p>${esc(migrationNote)}</p></details>`:""}${auditHTML}`;

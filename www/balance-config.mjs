@@ -39,9 +39,13 @@ export const COMPACT_PACING=Object.freeze({
  engravingScale:.045,engravingRewardScale:.06,
  oldEngravingScale:.06,oldEngravingRewardScale:.08
 });
+// DEC-20261224-001 (v3.76): base/offline gain have no fixed level cap.
+// limits[0..1] are null; capacity/speed/efficiency keep their caps.
 export const COMPACT_BOOST=Object.freeze({
- version:1,limits:[20,20,22,8,32],baseCosts:[300,600,1200,900,900],
+ version:2,limits:[null,null,22,8,32],baseCosts:[300,600,1200,900,900],
  growthRates:[1.25,1.25,1.3,2,1.20],
+ legacyLimits:[20,20],legacyGainStep:.05,
+ longtermGainCoefficient:.3,longtermPriceScale:1080,longtermPriceAsymptote:64800,
  baseGainStep:.05,offlineGainStep:.05,efficiencyStep:.025,maxReduction:.8,
  capacityHours:[1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6,6.5,7,10,14,20,28,40,56,80,112,144,168],
  timeMultipliers:[2,3,5,10,15,20,30,40,60]

@@ -41,7 +41,7 @@ try {
   await page.goto(base+"?compact=1&dev=1");
   await page.waitForFunction(()=>window.KOTOWARI_DEBUG?.state()?.compactEconomy);
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","moment"));
-  assert.equal(await page.locator("#buildLabel").textContent(),"3.75");
+  assert.equal(await page.locator("#buildLabel").textContent(),"3.76");
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("organizer","boost"));
   assert.match(await page.locator("[data-boost-remaining]").textContent(),/7日/);
   await page.locator('[data-boost-set="2"]').click();
@@ -59,7 +59,17 @@ try {
   assert.equal(await page.evaluate(()=>window.KOTOWARI_DEBUG.state().boost.active),true);
   await page.locator('#sheetBody [data-action="toggle-boost"]').click();
   assert.equal(await page.evaluate(()=>window.KOTOWARI_DEBUG.state().boost.active),false);
-  assert.ok(await page.locator("#boostSpeedInput").evaluate(n=>n.getBoundingClientRect().height>=44));
+  // Every BOOST operation keeps a real, stable touch target on small displays.
+  const boostControls=page.locator(".boost-speed-presets button, .boost-speed-input button, #boostSpeedInput, .boost-status-card > .wide-button");
+  assert.equal(await boostControls.count(),7);
+  assert.ok(await boostControls.evaluateAll(nodes=>nodes.every(n=>{
+    const r=n.getBoundingClientRect();return r.height>=44&&r.width>=44&&r.left>=0&&r.right<=innerWidth+1;
+  })),"BOOST touch targets fit the viewport "+width);
+  await page.locator('[data-boost-set="max"]').click();
+  assert.equal(await page.evaluate(()=>window.KOTOWARI_DEBUG.state().boost.selectedMultiplier),null);
+  assert.equal(await page.locator('[data-boost-set="max"]').getAttribute("aria-pressed"),"true");
+  await page.locator('[data-boost-set="2"]').click();
+  assert.equal(await page.locator('[data-boost-set="2"]').getAttribute("aria-pressed"),"true");
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","moment"));
 

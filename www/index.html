@@ -28,11 +28,12 @@
 <link rel="stylesheet" href="./time-growth-v350.css">
 <link rel="stylesheet" href="./ux-polish-v355.css">
 <link rel="stylesheet" href="./stellar.css">
+<link rel="stylesheet" href="./ui-upgrade-v376.css">
 </head>
 <body class="kw-app">
 <div id="appRoot">
   <div class="app-top">
-    <div class="brand"><span class="brand-mark">理</span><span class="brand-caption">KOTOWARI<span id="buildLabel" hidden aria-hidden="true">3.75</span></span></div>
+    <div class="brand"><span class="brand-mark">理</span><span class="brand-caption">KOTOWARI<span id="buildLabel" hidden aria-hidden="true">3.76</span></span></div>
     <div id="activeStageTitle" class="active-stage-title">ステージ · 存在</div>
     <div class="run-indicator" aria-label="収束した回数"><span>収束</span><strong id="hudRunCount">0</strong></div>
     <div class="top-actions"><span id="saveIndicator" role="status" aria-label="保存状態">準備中</span><button class="icon-button" data-action="organizer" aria-label="設定と保存を開く">≡</button></div>
@@ -40,8 +41,8 @@
   <div id="noticeBar" class="notice-bar" role="status" hidden><span id="noticeText"></span><button data-action="dismiss-notice" aria-label="案内を閉じる">×</button></div>
   <div id="updateBar" class="update-bar" hidden><span>最新版を利用できます</span><button data-action="update">保存して再起動</button></div>
   <section id="commonInfoBar" class="common-info-bar" aria-label="全ステージ共通の進行情報" hidden>
-  <button class="common-info-item" type="button" data-action="open-common-info" aria-label="存在の詳細"><span class="compact-resource-glyph existence compact-shared-existence" aria-hidden="true"></span><svg class="shared-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="2"/></svg><span class="common-info-copy"><small>存在</small><strong data-common-value="existence">0</strong></span></button>
-  <button class="common-info-item" type="button" data-action="open-common-info" aria-label="時間の経過速度の詳細"><svg class="shared-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/></svg><span class="common-info-copy"><small>時間の経過速度</small><strong data-common-value="timeSpeed">×1</strong></span></button>
+  <button class="common-info-item" type="button" data-action="open-common-info" aria-label="存在の詳細を開く"><span class="compact-resource-glyph existence compact-shared-existence" aria-hidden="true"></span><svg class="shared-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="2"/></svg><span class="common-info-copy"><small>存在</small><strong data-common-value="existence">0</strong></span></button>
+  <button class="common-info-item" type="button" data-action="open-common-info" aria-label="時間の経過速度の詳細を開く"><svg class="shared-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/></svg><span class="common-info-copy"><small>時間の経過速度</small><strong data-common-value="timeSpeed">×1</strong></span></button>
 </section>
   <main id="world" class="world">
     <div id="compactOrbHud" hidden>
@@ -92,7 +93,7 @@
     <div class="world-bottom"><p id="worldHint" class="world-hint" hidden></p><button id="convergeMain" class="converge-button" data-action="converge" hidden></button></div>
   </main>
   <aside id="sheet" class="kw-sheet" data-state="closed" aria-label="ステージ操作パネル" hidden>
-    <div id="sheetHandle" class="kw-sheet-heading"><div><span class="sheet-overline">CONTROLS</span><h2 id="sheetHeading">刹那</h2></div><div class="sheet-buttons"><button id="purchaseCycle" class="buy-mode-cycle" data-action="cycle-buy-mode" aria-label="購入数を切り替える" title="購入数を切り替えます" hidden>×1</button><button class="icon-button" data-action="expand" aria-label="リストを全表示" id="expandButton">↗</button><button class="icon-button" data-action="collapse-sheet" aria-label="パネルを収納">⌄</button></div></div>
+    <div id="sheetHandle" class="kw-sheet-heading" title="ドラッグでパネルの高さを変更"><div><span class="sheet-overline">CONTROLS</span><h2 id="sheetHeading">刹那</h2></div><div class="sheet-buttons"><button id="purchaseCycle" class="buy-mode-cycle" data-action="cycle-buy-mode" aria-label="購入数を切り替える" title="購入数を切り替えます" hidden>×1</button><button class="icon-button" data-action="expand" aria-label="リストを全表示" id="expandButton">↗</button><button class="icon-button" data-action="collapse-sheet" aria-label="パネルを収納">⌄</button></div></div>
     <div class="child-tab-strip" id="childTabStrip">
       <nav id="childTabs" class="child-tabs" aria-label="ステージ内タブ"></nav>
       <div id="purchaseToolbar" class="purchase-toolbar purchase-toolbar-compact" hidden>

@@ -121,7 +121,9 @@ export function createState(now=Date.now(),mode="normal",compact=false) {
       momentFavorites:[],momentGroup:"0",momentFilter:"all"},
     migration:null
   };
-  if(compact){result.compactEconomy=freshCompact();result.boost.pacingVersion=COMPACT_BOOST.version;result.boost.selectedMultiplier=null;result.purchaseMode="MAX";result.settings.bulkOrder="grade";}
+  if(compact){result.compactEconomy=freshCompact();result.boost.pacingVersion=COMPACT_BOOST.version;result.boost.selectedMultiplier=null;
+   result.boost.longtermMigration={version:1,decision:"DEC-20261224-001",source:"new",at:now,previousLevels:[0,0],convertedLevels:[0,0],sourceChecksum:null};
+   result.purchaseMode="MAX";result.settings.bulkOrder="grade";}
   return result;
 }
 export function event(s,text,now=Date.now()) {
@@ -1256,6 +1258,20 @@ export function autoConvergenceTick(s,now=Date.now(),offline=false) {
   }
   return result;
 }
+// DEC-20261224-001: soft-power long-term gain, rational price, equivalent-level migration.
+export function compactBoostRatePerHour(baseLevel,offlineLevel){
+  const q=COMPACT_BOOST;
+  return CONFIG.confirmed.boostOfflineSecondsPerHour*Math.exp(
+    (Math.log1p(q.longtermGainCoefficient*baseLevel)+Math.log1p(q.longtermGainCoefficient*offlineLevel))/6);
+}
+export function compactBoostPrice(index,level){
+  const q=COMPACT_BOOST;
+  return Math.ceil((q.baseCosts[index]*q.longtermPriceScale+q.longtermPriceAsymptote*level)/(level+q.longtermPriceScale));
+}
+export function compactBoostEquivalentLevel(legacyLevel){
+  if(legacyLevel===0)return 0;
+  return Math.ceil(((1+COMPACT_BOOST.legacyGainStep*legacyLevel)**6-1)/COMPACT_BOOST.longtermGainCoefficient);
+}
 export function boostConfig(s){return isCompact(s)?COMPACT_BOOST:CONFIG.provisional.boostTrial;}
 export function boostMaxTimeMultiplier(s){return boostConfig(s).timeMultipliers[s.boost.trialLevels?.[3]||0]||2;}
 function allowedBoostMultiplier(value,max){return Number.isInteger(value)&&value<=max&&([2,3,5].includes(value)||value>=10);}
@@ -1280,7 +1296,8 @@ export function boostValues(s) {
   if(s.mode==="normal"){
     const q=boostConfig(s),u=s.boost.trialLevels||[0,0,0,0,0];
     return {capacity:isCompact(s)?q.capacityHours[u[2]]*3600:c.boostCapacitySeconds+u[2]*q.capacityStepSeconds,
-      offlineRate:c.boostOfflineSecondsPerHour/3600*(1+u[0]*q.baseGainStep)*(1+u[1]*q.offlineGainStep),
+      offlineRate:isCompact(s)?compactBoostRatePerHour(u[0],u[1])/3600:
+        c.boostOfflineSecondsPerHour/3600*(1+u[0]*q.baseGainStep)*(1+u[1]*q.offlineGainStep),
       onlineRate:0,efficiency:c.offlineEfficiency,offlineCap:c.offlineCapSeconds,
       timeMultiplier:boostTimeMultiplier(s),maxTimeMultiplier:boostMaxTimeMultiplier(s),consumptionFactor:boostConsumptionFactor(s)};
   }
@@ -1298,8 +1315,11 @@ export function boostTrialPurchaseQuote(s,index){
   const q=boostConfig(s),u=s.boost.trialLevels||[0,0,0,0,0];
   if(!Number.isInteger(index)||index<0||index>4)return {ok:false,reason:"強化IDが不正です"};
   const current=u[index];
-  if(current>=q.limits[index])return {ok:false,reason:"強化上限に達しました",current};
-  let cost=Math.ceil(q.baseCosts[index]*(isCompact(s)?q.growthRates[index]:q.growth)**current);
+  if(!Number.isSafeInteger(current)||current<0)return {ok:false,reason:"強化Lvが不正です",current};
+  if(q.limits[index]!==null&&current>=q.limits[index])return {ok:false,reason:"強化上限に達しました",current};
+  if(current>=Number.MAX_SAFE_INTEGER)return {ok:false,reason:"強化Lvが上限に達しました",current};
+  let cost=isCompact(s)&&index<2?compactBoostPrice(index,current):
+    Math.ceil(q.baseCosts[index]*(isCompact(s)?q.growthRates[index]:q.growth)**current);
   if(isCompact(s)&&index===2)cost=Math.min(cost,Math.floor(q.capacityHours[current]*3600*.75));
   const enough=s.boost.seconds>=cost;
   return {ok:enough,index,current,next:current+1,cost,reason:enough?"":"BOOST残量が不足しています"};
@@ -1710,7 +1730,7 @@ export function migrateLegacy(raw,now=Date.now(),boostRaw=null) {
   s.lastWall=Math.min(now,Math.max(s.createdAt-31536000000,finite(g.lastSave,now)));
   return s;
 }
-export function validateState(input,expectedMode=null) {
+export function validateState(input,expectedMode=null,context=null) {
   if(!input||typeof input!=="object"||Array.isArray(input)||input.schemaVersion!==31)
     throw Error("この版で扱えないセーブ形式です");
   const s=clone(input),fail=msg=>{throw Error("セーブが不正です："+msg);};
@@ -1969,17 +1989,56 @@ export function validateState(input,expectedMode=null) {
   if(e.autoConverge.minSteps>1&&!engravingConvergenceControl(s))fail("循環制御の取得状態");
   const b=s.boost;if(!b||!Number.isFinite(b.seconds)||b.seconds<0||!Array.isArray(b.upgrades)||b.upgrades.length!==5||b.upgrades.some(x=>!Number.isInteger(x)||x<0||x>10000))fail("BOOST");
   if(b.trialLevels===undefined)b.trialLevels=[0,0,0,0,0];
-  const oldBoost=isCompact(s)&&b.pacingVersion===undefined,limits=oldBoost?CONFIG.provisional.boostTrial.limits:boostConfig(s).limits;
   if(!Array.isArray(b.trialLevels)||b.trialLevels.length!==5||
-     b.trialLevels.some((lv,i)=>!Number.isSafeInteger(lv)||lv<0||lv>limits[i]))fail("BOOST試験強化");
+     b.trialLevels.some(lv=>!Number.isSafeInteger(lv)||lv<0))fail("BOOST試験強化");
   if(isCompact(s)){
-    if(oldBoost){
-      // Equivalent levels preserve all earned rates, consumption, capacity and speed.
-      b.trialLevels=b.trialLevels.map((lv,i)=>[0,1,4].includes(i)?lv*2:lv);
-      b.pacingVersion=COMPACT_BOOST.version;b.selectedMultiplier=null;
+    // DEC-20261224-001 migration chain: pre-v3.75 trial levels first map to
+    // v3.75 levels (x2 for paths 0/1/4), then paths 0/1 convert once to
+    // equivalent long-term levels. Balance, capacity/speed/efficiency levels,
+    // selected multiplier and accounting are never changed by the conversion.
+    const sourceVersion=b.pacingVersion;
+    if(sourceVersion!==undefined&&sourceVersion!==1&&sourceVersion!==COMPACT_BOOST.version)
+      fail("BOOST長期育成の移行元形式");
+    if(sourceVersion===COMPACT_BOOST.version){
+      const limits=COMPACT_BOOST.limits;
+      if(b.trialLevels.some((lv,i)=>limits[i]!==null&&lv>limits[i]))fail("BOOST試験強化");
+      const m=b.longtermMigration;
+      if(!m||typeof m!=="object"||Array.isArray(m)||m.version!==1||
+         m.decision!=="DEC-20261224-001"||
+         !["new","v375","pre-v375"].includes(m.source)||
+         !Number.isFinite(m.at)||m.at<0||m.at>1e15||
+         !Array.isArray(m.previousLevels)||m.previousLevels.length!==2||
+         m.previousLevels.some(lv=>!Number.isSafeInteger(lv)||lv<0||lv>COMPACT_BOOST.legacyLimits[0])||
+         !Array.isArray(m.convertedLevels)||m.convertedLevels.length!==2||
+         m.convertedLevels.some((lv,i)=>lv!==compactBoostEquivalentLevel(m.previousLevels[i]))||
+         !(m.sourceChecksum===null||(typeof m.sourceChecksum==="string"&&/^[0-9a-f]{8}$/.test(m.sourceChecksum))))
+        fail("BOOST長期育成の移行記録");
+    }else{
+      if(b.longtermMigration!==undefined)fail("BOOST長期育成の移行記録");
+      const sourceLimits=sourceVersion===undefined?CONFIG.provisional.boostTrial.limits:
+        [...COMPACT_BOOST.legacyLimits,COMPACT_BOOST.limits[2],COMPACT_BOOST.limits[3],COMPACT_BOOST.limits[4]];
+      if(b.trialLevels.some((lv,i)=>lv>sourceLimits[i]))fail("BOOST試験強化");
+      if(sourceVersion===undefined){
+        // Equivalent levels preserve all earned rates, consumption, capacity and speed.
+        b.trialLevels=b.trialLevels.map((lv,i)=>[0,1,4].includes(i)?lv*2:lv);
+        b.selectedMultiplier=null;
+      }
+      const previousLevels=[b.trialLevels[0],b.trialLevels[1]];
+      const convertedLevels=previousLevels.map(compactBoostEquivalentLevel);
+      b.trialLevels[0]=convertedLevels[0];b.trialLevels[1]=convertedLevels[1];
+      b.longtermMigration={version:1,decision:"DEC-20261224-001",
+        source:sourceVersion===undefined?"pre-v375":"v375",
+        at:Number.isFinite(context?.now)?context.now:Date.now(),
+        previousLevels,convertedLevels,
+        sourceChecksum:typeof context?.sourceChecksum==="string"&&/^[0-9a-f]{8}$/.test(context.sourceChecksum)?context.sourceChecksum:null};
+      b.pacingVersion=COMPACT_BOOST.version;
     }
-    if(b.pacingVersion!==COMPACT_BOOST.version||!(b.selectedMultiplier===null||allowedBoostMultiplier(b.selectedMultiplier,boostMaxTimeMultiplier(s))))fail("BOOST倍率設定");
-  }else if(b.pacingVersion!==undefined||b.selectedMultiplier!==undefined)fail("新経済BOOSTデータの混在");
+    if(!(b.selectedMultiplier===null||allowedBoostMultiplier(b.selectedMultiplier,boostMaxTimeMultiplier(s))))fail("BOOST倍率設定");
+  }else{
+    const limits=CONFIG.provisional.boostTrial.limits;
+    if(b.trialLevels.some((lv,i)=>lv>limits[i]))fail("BOOST試験強化");
+    if(b.pacingVersion!==undefined||b.selectedMultiplier!==undefined||b.longtermMigration!==undefined)fail("新経済BOOSTデータの混在");
+  }
   if(s.mode==="lab"&&b.trialLevels.some(v=>v!==0))fail("通常BOOST強化のlab混在");
   if(typeof b.active!=="boolean")fail("BOOST状態");
   if(b.timeOnlyMigration===undefined){
