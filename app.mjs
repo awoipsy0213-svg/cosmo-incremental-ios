@@ -1098,7 +1098,7 @@ function boostHTML(){
       return `<div class="kw-card boost-trial-card">
         <div class="card-top"><strong>${esc(label)}</strong><span class="badge">Lv.${levels[i]}${limit===null?"":" / "+limit}</span></div>
         <small>${esc(view(i,v,levels))} ${limit!==null&&q.current===limit?"（上限）":"→ "+esc(view(i,after,lv))}</small>${gainPreview}
-        <button class="wide-button" data-boost-trial-buy="${i}" ${!q.ok||readOnly||store.blocked?"disabled":""}>${compactMode&&q.cost!==undefined?"強化 · "+boostCostText(q.cost)+" BOOST":q.ok?"強化 · "+duration(q.cost)+" BOOST":esc(q.reason||"購入不可")}</button>
+        <button class="wide-button" data-boost-trial-buy="${i}" ${!q.ok||readOnly||store.blocked?"disabled":""}${!q.ok&&q.reason?` title="${esc(q.reason)}" aria-label="${esc(label)}を強化。${esc(q.reason)}"`:""}>${q.cost!==undefined?"強化 · "+(compactMode?boostCostText(q.cost):duration(q.cost))+" BOOST"+(!q.ok?(q.reason==="BOOST残量が不足しています"?"（残量不足）":"（上限）"):""):esc(q.reason||"購入不可")}</button>
       </div>`;
     }).join("")}</div>
     ${migrationNote?`<details class="tiny muted"><summary>以前のBOOST情報</summary><p>${esc(migrationNote)}</p></details>`:""}${auditHTML}`;
