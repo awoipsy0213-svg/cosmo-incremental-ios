@@ -1,7 +1,7 @@
 /* Versioned, scope-specific cache. Does not delete saves or another app's cache. */
 const VERSION = "3.50.0-time-residue";
-const UI_REVISION = "-engraving-v342-grade-v343-existence-v344-balance-v351-balance-v352-save-v353-unlock-v354-pwa-v3541-ux-v355-guide-hud-v3551-worlds-v356-comfort-v356-time-integrity-v3561-automation-compact-v3562-campaign-v357-obsidian-v358-density-pacing-shards-theme-v359-wallet-default-v360-polish-v361-auto-controls-v362-price-display-v363-orbital-ui-v364-mobile-deck-v365-compact-hud-v366-engraving-tree-v367-prism-v368-resonance-v369-auto-v370-aurora-v371-echo-v372-pacing-boost-v375";
-const APP_RELEASE = "3.75";
+const UI_REVISION = "-engraving-v342-grade-v343-existence-v344-balance-v351-balance-v352-save-v353-unlock-v354-pwa-v3541-ux-v355-guide-hud-v3551-worlds-v356-comfort-v356-time-integrity-v3561-automation-compact-v3562-campaign-v357-obsidian-v358-density-pacing-shards-theme-v359-wallet-default-v360-polish-v361-auto-controls-v362-price-display-v363-orbital-ui-v364-mobile-deck-v365-compact-hud-v366-engraving-tree-v367-prism-v368-resonance-v369-auto-v370-aurora-v371-echo-v372-pacing-boost-v375-boost-longterm-v376";
+const APP_RELEASE = "3.76";
 const PREFIX = "kotowari-handoff:" + new URL(self.registration.scope).pathname + ":";
 const RELATIVE = [
   "index.html",
@@ -137,7 +137,7 @@ const CORE_FILES = [
 // for coherence with the checked-out Git tree, not as a trust signature.
 // Regenerate with scripts/pwa-integrity.mjs --write after changing core files.
 const CORE_HASHES = [
-  "d4ecb4855fea7e92a75f80a323703ab7828f7fa5",
+  "909861f4568833b79782b77bdefa0853a20b8ad3",
   "fa06847001eeeb5e8d0a272eef073fb4a3516454",
   "ca7a7a642f7385b502be1608d03c1d56c048890c",
   "ab5d561ffe0c982877ef7f8840564bd7d7e73a2a",
@@ -176,13 +176,13 @@ const CORE_HASHES = [
   "70996fb814a4bfc7e23665de69794b430ad78d3b",
   "79aef34e8082662cc8863ad2f59f26eaa6ea107c",
   "31e35f97f907f7e8104100fb99d64053b2b4eea3",
-  "0a8c2b242a47dbe87ceb13bf02855095b6f5ea6b",
+  "431393fba89dc840235fa25e7c432a9d709a1903",
   "8a425c89656582c1558169bb3ca1825878f6d715",
   "b0f57c72a1138370fc3b816ab7ca2b3b05069ca4",
   "d9941f8ef3570618aa72b25f018f7970a67b1141",
-  "2566990903a9b202cf0bb34ee5bf52905e3f3bf5",
-  "4b1e7124b3b4c232ff3a60afaab74e61b779edec",
-  "1113f1acb88e64df51d35e176b305fc7fcaf9f3e",
+  "dfe7d642544c9808fbebb05e678c9b05f447a387",
+  "131fd5aba0e2780603372a9656624b7aa80d087b",
+  "4aa418b17959b85e21a1f737082ed2799d95ad6b",
   "41088f501e9e509e578ec0cc3c543513c2b4dea4",
   "3d63361ff592e26f264e257a78ed3fddc556e643",
   "30f6626cc056810975070bea1a77569affca700c",

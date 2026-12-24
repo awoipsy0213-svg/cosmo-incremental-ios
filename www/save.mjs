@@ -20,7 +20,7 @@ export function encode(state,writer=""){
   return JSON.stringify({kind:"kotowari-save",version:31,checksum:checksum(body),writer,data});
 }
 export function decode(text,mode=null,compact=null){
-  const checked=input=>{const state=validateState(input,mode);if(compact!==null&&isCompact(state)!==compact)throw Error("新経済版と旧版のセーブは混ぜられません");return state;};
+  const checked=input=>{const state=validateState(input,mode,{sourceChecksum:checksum(text),now:Date.now()});if(compact!==null&&isCompact(state)!==compact)throw Error("新経済版と旧版のセーブは混ぜられません");return state;};
   if(typeof text!=="string"||text.length>4*1024*1024)throw Error("セーブが大きすぎるか、形式が不正です");
   const box=JSON.parse(text);
   if(box.kind==="kotowari-save"||box.kind==="kotowari-backup-v31"){
@@ -50,6 +50,18 @@ export class SaveStore {
         // Preserve an untouched pre-v3.8 snapshot before first migration to 30 slots.
         // If backup cannot be verified, block writes rather than risking the sole save.
         const oldShape=JSON.parse(raw).data??JSON.parse(raw);
+        // DEC-20261224-001: keep the exact pre-conversion compact save.
+        // An existing different archive is never overwritten; failure blocks writes.
+        if(this.compact&&(oldShape.boost?.pacingVersion===undefined||oldShape.boost?.pacingVersion===1)){
+          const key=this.key+".before-boost-longterm";
+          try{
+            if(!this.read(key))this.storage.setItem(key,raw);
+            if(this.read(key)!==raw)throw Error("boost longterm original backup mismatch");
+          }catch(error){
+            this.blocked=true;
+            return {state:s,blocked:true,warning:"BOOST長期育成への移行前の原本退避に失敗しました。旧セーブを保護し上書きを停止しています。"};
+          }
+        }
         // v3.75: keep the exact pre-retune compact save before persisting
         // earned-effect baselines or the equivalent BOOST level mapping.
         if(this.compact&&(oldShape.compactEconomy?.pacing===undefined||oldShape.boost?.pacingVersion===undefined)){
@@ -293,6 +305,33 @@ export class SaveStore {
     }
     return {state:createState(now,"normal")};
   }
+  // DEC-20261224-001: migrated saves switch via a verified temporary key.
+  // The pre-migration bytes stay in .before-boost-longterm; on failure the
+  // primary is restored or writes block, never silently half-migrated.
+  replacePrimaryAtomic(text,before){
+    const tmp=this.key+".boost-longterm-tmp";
+    this.storage.setItem(tmp,text);
+    if(this.read(tmp)!==text)throw Error("移行データの一時保存を確認できません");
+    decode(text,this.mode,this.compact);
+    if(this.read(this.key)!==before)throw Error("別タブで保存が変化しました。移行を中止します。");
+    let primaryWritten=false;
+    try{
+      this.storage.setItem(this.key,text);primaryWritten=true;
+      if(this.read(this.key)!==text)throw Error("移行データの保存を確認できません");
+    }catch(error){
+      if(primaryWritten){
+        try{
+          if(this.read(this.key)===text){
+            if(before!==null)this.storage.setItem(this.key,before);
+            else this.storage.removeItem(this.key);
+          }
+          if(this.read(this.key)!==before)throw Error("元の保存を確認できません");
+        }catch(recoveryError){this.blocked=true;}
+      }
+      throw error;
+    }
+    try{this.storage.removeItem(tmp);}catch(e){/* verified primary remains authoritative */}
+  }
   write(state,{snapshot=false}={}){
     this.assertEconomy(state);
     if(this.blocked)throw Error("破損した元セーブを保護中です");
@@ -309,8 +348,14 @@ export class SaveStore {
     // an optional snapshot could not fit into localStorage.
     try{
       text=encode(state,this.writer);
-      this.storage.setItem(this.key,text);
-      if(this.storage.getItem(this.key)!==text)throw Error("保存した内容を確認できません");
+      const beforeShape=current?JSON.parse(current).data??JSON.parse(current):null;
+      const migrating=this.compact&&state.boost?.pacingVersion===2&&
+        beforeShape&&(beforeShape.boost?.pacingVersion===undefined||beforeShape.boost?.pacingVersion===1);
+      if(migrating)this.replacePrimaryAtomic(text,current);
+      else{
+        this.storage.setItem(this.key,text);
+        if(this.storage.getItem(this.key)!==text)throw Error("保存した内容を確認できません");
+      }
     }catch(e){
       state.revision=previousRevision;this.lastError=e.message;throw e;
     }
@@ -453,8 +498,14 @@ export class SaveStore {
     try{revision=JSON.parse(before||"{}").data?.revision||0;}catch(e){}
     state.revision=Math.max(0,revision)+1;
     const encoded=encode(state,this.writer);
-    this.storage.setItem(this.key,encoded);
-    if(this.storage.getItem(this.key)!==encoded)throw Error("復元データの保存を確認できません");
+    const importShape=parsed.data??parsed;
+    const migrating=this.compact&&state.boost?.pacingVersion===2&&
+      (importShape.boost?.pacingVersion===undefined||importShape.boost?.pacingVersion===1);
+    if(migrating)this.replacePrimaryAtomic(encoded,before);
+    else{
+      this.storage.setItem(this.key,encoded);
+      if(this.storage.getItem(this.key)!==encoded)throw Error("復元データの保存を確認できません");
+    }
     this.expectedRevision=state.revision;
     this.blocked=false;
     this.lastError="";

@@ -275,19 +275,19 @@ for(const [kind,logBudget,expected] of [["moment",6,125],["source",12,720],["eng
  assert.deepEqual(C.decode(C.encode(migrated)),migrated);
  assert.throws(()=>C.decode(JSON.stringify({...oldData,pacing:{version:1,moment0:101,sources:Array(30).fill(0),engraving:Array(12).fill(0)}})));
  assert.ok(C.converge(migrated));assert.equal(migrated.pacing.moment0,0);assert.ok(migrated.pacing.sources.every(x=>x===0));assert.equal(migrated.pacing.engraving[0],10);
- const legacyHost=G.createState(NOW,"normal",true);delete legacyHost.compactEconomy.pacing;delete legacyHost.boost.pacingVersion;delete legacyHost.boost.selectedMultiplier;
+ const legacyHost=G.createState(NOW,"normal",true);delete legacyHost.compactEconomy.pacing;delete legacyHost.boost.pacingVersion;delete legacyHost.boost.selectedMultiplier;delete legacyHost.boost.longtermMigration;
  legacyHost.boost.trialLevels=[10,10,12,3,16];legacyHost.boost.seconds=25200;
  const oldRaw=JSON.stringify(legacyHost);
  const data=new Map([[KEYS.compact,oldRaw]]);
  const db={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k)};
  const store=new SaveStore(db,"normal","migration",{compact:true}),result=store.load(NOW),state=result.state;
  assert.equal(result.blocked,undefined);assert.equal(data.get(KEYS.compact+".before-v375-pacing"),oldRaw);
- assert.equal(state.boost.seconds,25200);assert.deepEqual(state.boost.trialLevels,[20,20,12,3,32]);
+ assert.equal(state.boost.seconds,25200);assert.deepEqual(state.boost.trialLevels,[210,210,12,3,32]);
  const v=G.boostValues(state);assert.equal(v.capacity,25200);assert.equal(v.offlineRate,1);assert.equal(v.timeMultiplier,10);close(v.consumptionFactor,.2,"old efficiency");
  assert.deepEqual(decode(encode(state),"normal",true).boost,state.boost);
  const invalid=structuredClone(state);invalid.boost.selectedMultiplier=11;assert.throws(()=>G.validateState(invalid));
  store.write(state);assert.equal(data.get(KEYS.compact+".before-v375-pacing"),oldRaw);
- assert.deepEqual(store.load(NOW).state.boost.trialLevels,[20,20,12,3,32],"migrate only once");
+ assert.deepEqual(store.load(NOW).state.boost.trialLevels,[210,210,12,3,32],"migrate only once");
  for(const failure of ["full","mismatch","previous"]){
   const archive=KEYS.compact+".before-v375-pacing",files=new Map([[KEYS.compact,oldRaw]]);
   if(failure==="previous")files.set(archive,"other snapshot");
@@ -318,7 +318,8 @@ for(const [kind,logBudget,expected] of [["moment",6,125],["source",12,720],["eng
  }
  assert.equal(G.boostValues(s).capacity,604800);assert.equal(G.boostTrialPurchaseQuote(s,2).ok,false);
  for(const index of [0,1,3,4]){
-  for(let i=0;i<cfg.limits[index];i++){s.boost.seconds=604800;assert.ok(G.buyBoostTrialUpgrade(s,index).ok,"upgrade reachable "+index+":"+i);}
+  const target=cfg.limits[index]??25;
+  for(let i=0;i<target;i++){s.boost.seconds=604800;assert.ok(G.buyBoostTrialUpgrade(s,index).ok,"upgrade reachable "+index+":"+i);}
  }
  assert.equal(G.boostValues(s).maxTimeMultiplier,60);
  assert.ok(G.selectBoostMultiplier(s,37).ok);assert.equal(G.boostTimeMultiplier(s),37);
@@ -326,7 +327,7 @@ for(const [kind,logBudget,expected] of [["moment",6,125],["source",12,720],["eng
  assert.ok(G.selectBoostMultiplier(s,60).ok);s.boost.seconds=604800;s.boost.active=true;
  const r=G.advance(s,NOW+1000);close(r.gameSeconds,60,"60x real-time speed");close(s.boost.seconds,604800-59*.2,"60x spend");
  s.boost.seconds=1;s.boost.active=true;const last=G.advance(s,NOW+2000);close(last.gameSeconds,6,"partial depletion then x1");assert.equal(s.boost.seconds,0);assert.equal(s.boost.active,false);
- G.advance(s,NOW+2000+8*86400000,{offline:true});assert.equal(s.boost.seconds,604800);assert.equal(s.boost.active,false);
+ G.advance(s,NOW+2000+30*86400000,{offline:true});assert.equal(s.boost.seconds,604800);assert.equal(s.boost.active,false);
  assert.equal(G.boostValues(G.createState(NOW,"normal")).capacity,3600);
  assert.equal(G.boostConfig(G.createState(NOW,"normal")).limits[2],12);
  console.log("PASS v375 7-day cap, all five reachable paths, custom 37x/60x, exact spend, depletion, offline-only accrual");

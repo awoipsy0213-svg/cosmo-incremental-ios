@@ -41,7 +41,7 @@ try {
   await page.goto(base+"?compact=1&dev=1");
   await page.waitForFunction(()=>window.KOTOWARI_DEBUG?.state()?.compactEconomy);
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","moment"));
-  assert.equal(await page.locator("#buildLabel").textContent(),"3.75");
+  assert.equal(await page.locator("#buildLabel").textContent(),"3.76");
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("organizer","boost"));
   assert.match(await page.locator("[data-boost-remaining]").textContent(),/7日/);
   await page.locator('[data-boost-set="2"]').click();
