@@ -1075,7 +1075,7 @@ function boostHTML(){
     return `<div class="kw-card boost-status-card">
       <div class="card-top"><strong data-boost-remaining>${boostDuration(s.seconds)} / ${boostDuration(v.capacity)}</strong><span class="badge" data-boost-state>${s.active?"加速中":"待機中"}</span></div>
       <div class="slim-progress"><i data-boost-progress style="width:${Math.min(100,100*s.seconds/v.capacity)}%"></i></div>
-      <small>オフライン +${duration(v.offlineRate*3600)}/時 · オンライン獲得なし · 時間×${v.timeMultiplier} · 消費係数 ${compactMode?Number(v.consumptionFactor.toFixed(3)):v.consumptionFactor.toFixed(2)}</small>
+      <small class="boost-rate-line">オフライン +${duration(v.offlineRate*3600)}/時 · オンライン獲得なし · 時間×${v.timeMultiplier} · 消費係数 ${compactMode?Number(v.consumptionFactor.toFixed(3)):v.consumptionFactor.toFixed(2)}</small>
       <small data-boost-fill>${extraStored>0?"旧残高を容量外で保護中":`満タンまで ${boostDuration(v.offlineRate>0?(v.capacity-s.seconds)/v.offlineRate:0)}（離席時間）`}</small>
       ${compactMode?`<div class="boost-speed-controls" aria-label="時間倍率選択">
         <div class="boost-speed-presets">${[2,3,5].map(m=>`<button type="button" data-boost-set="${m}" aria-pressed="${s.selectedMultiplier===m}" ${m>v.maxTimeMultiplier||readOnly||store.blocked?"disabled":""}>×${m}</button>`).join("")}
@@ -1094,7 +1094,7 @@ function boostHTML(){
       const nextState={...state,boost:{...state.boost,trialLevels:lv}};
       const after=G.boostValues(nextState);
       const gainPreview=compactMode&&i<2?
-        `<small>獲得量 ${duration(v.offlineRate*3600)}/時 → ${duration(after.offlineRate*3600)}/時（+${(after.offlineRate*3600-v.offlineRate*3600).toFixed(3)}秒/時）</small>`:"";
+        `<small class="boost-gain-preview">獲得量 ${duration(v.offlineRate*3600)}/時 → ${duration(after.offlineRate*3600)}/時（+${(after.offlineRate*3600-v.offlineRate*3600).toFixed(3)}秒/時）</small>`:"";
       return `<div class="kw-card boost-trial-card">
         <div class="card-top"><strong>${esc(label)}</strong><span class="badge">Lv.${levels[i]}${limit===null?"":" / "+limit}</span></div>
         <small>${esc(view(i,v,levels))} ${limit!==null&&q.current===limit?"（上限）":"→ "+esc(view(i,after,lv))}</small>${gainPreview}
