@@ -21,7 +21,7 @@ import {purchasePreview} from "./purchase-preview-v338.mjs";
 import {momentBrief,compactEffectValue} from "./purchase-clarity-v339.mjs";
 import {UNLOCK_COPY,uxSnapshot,uxChanges,unlockRatio,accumulateTapGain,guideSteps,residueSnapshot,residueGains,mergeResidueFeedback,residueFeedbackRows} from "./ux-polish-v355.mjs";
 
-const APP_RELEASE="3.76";
+const APP_RELEASE="3.77";
 const $=id=>document.getElementById(id);
 // Keep stable DOM nodes during idle refreshes; only owned display regions use this cache.
 const renderedHTML=new WeakMap();
@@ -203,6 +203,7 @@ function setSheet(which){
 }
 function setStage(id){
   if(!availableStages().some(x=>x.id===id))return;
+  pendingStage=null;
   stopHoldPurchase(null,true);
   infoPanelOpen=false;
   if(currentStage===id&&sheetState!=="closed"){setSheet("closed");return;}
@@ -234,7 +235,9 @@ function readUXSnapshot(){
     engravingAutoMomentRate(state)>0||engravingAutoSourceRate(state)>0);
 }
 function quietUX(){return state.settings.reducedMotion||state.settings.lowPower||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;}
+let pendingStage=null;
 function resetUX(){
+  pendingStage=null;
   uxStateRef=state;uxPrevious=readUXSnapshot();uxQueue=[];uxActive=null;
   $("uxNotice").hidden=true;clearUXGain();clearResidueFeedback();
   residuePrevious=residueSnapshot(state.time);
@@ -324,6 +327,7 @@ function openUXTarget(target){
 }
 function closeUX(open=false,override=null){
   if(!uxActive)return;
+  if(open)pendingStage=null;
   const target=override||UNLOCK_COPY[uxActive].target;
   $("uxNotice").hidden=true;uxActive=null;
   if(open)openUXTarget(target);
@@ -342,6 +346,27 @@ function updateUX(){
   if(!readOnly&&!store.blocked){
     // Unlock notices cannot be inferred from a loaded/restored state. Only
     // false-to-true transitions within the same live state are new events.
+    // Q37: only live unlocks. Keep the existing announcement and manual navigation.
+    if(compactMode){
+      for(const id of changes.unlocks){
+        if(["time","universe","life"].includes(id))pendingStage=id;
+      }
+      if(pendingStage&&!document.hidden&&!busyBirth&&!holdPurchase&&!bulkPurchasePending&&
+         !document.querySelector("dialog[open],:active:is(button,input,select,textarea)")&&
+         !document.activeElement?.matches("input,textarea,select")&&!activePointers.size&&
+         Date.now()-lastInteraction>350){
+        const target=pendingStage;
+        pendingStage=null;
+        if(currentStage!==target&&availableStages().some(stage=>stage.id===target)){
+          currentStage=target;
+          currentSub=CONTENT.stages.find(stage=>stage.id===target).children[0];
+          infoPanelOpen=false;
+          setSheet("half");
+          renderNav();
+          renderWorld();
+        }
+      }
+    }
     uxQueue.push(...changes.unlocks.filter(id=>id!==uxActive&&!uxQueue.includes(id)));
     if(changes.feedback==="convergence")clearUXGain();
     if(changes.feedback)feedbackUX(changes.feedback,changes.feedback!=="purchase"||Date.now()-lastInteraction<550);
@@ -389,8 +414,7 @@ function updateResidueFeedback(){
   $("residueFeedbackRows").replaceChildren(...rows);$("residueFeedback").hidden=false;
   residueVisibleUntil=now+1500;residuePending=new Map();residuePendingAt=0;
 }
-function unlockProgressText(){
-  const q=G.timeUnlockProgress(state);
+function unlockProgressText(q=G.timeUnlockProgress(state)){
   return {remaining:Math.ceil(Number(q.remaining)).toLocaleString("ja-JP"),
     current:Math.floor(Math.min(Number(q.target),Number(q.earned))).toLocaleString("ja-JP"),
     target:A(q.target).toNumber().toLocaleString("ja-JP")};
@@ -400,8 +424,8 @@ function refreshTimeUnlockUI(){
     $("organizerLinks").querySelector("[data-time-unlock-menu]")?.remove();
     return;
   }
-  const {remaining,current,target}=unlockProgressText();
-  const q=G.timeUnlockProgress(state),ratio=unlockRatio(q.earned,q.target);
+  const q=G.timeUnlockProgress(state),{remaining,current,target}=unlockProgressText(q);
+  const ratio=unlockRatio(q.earned,q.target);
   const tab=$("stageNav").querySelector("[data-time-locked]");
   if(tab){
     tab.style.setProperty("--unlock-ratio",String(ratio));tab.classList.toggle("ux-near",ratio>=.9);
@@ -1044,6 +1068,11 @@ function observationsHTML(){
     <p class="tiny muted">干渉を実行すると資源を消費します。</p>`:"<div class='status-note'>先に惑星を生成してください。</div>"}
     `;
 }
+function boostGainDelta(rate,level,coefficient){
+  // Calculate the increment directly, even when adjacent totals round identically.
+  const delta=rate*Math.expm1(Math.log1p(coefficient/(1+coefficient*level))/6);
+  return delta<0.001?delta.toExponential(2):delta.toFixed(3);
+}
 function boostHTML(){
   const v=G.boostValues(state),s=state.boost;
   const ledger=s.accounting||G.freshBoostAccounting();
@@ -1055,7 +1084,7 @@ function boostHTML(){
     `旧版の加速設定（${legacyBit===null?"状態不明":legacyBit?"ON":"OFF"}）は履歴として保持し、新時間加速はOFFから開始しました。${Array.isArray(legacyLevels)?" 旧強化Lv："+legacyLevels.join(" / ")+"（購入履歴保護・新5系統へ転用しない）":""}`:"";
   const auditNames={earned:"獲得",spent:"使用",upgrade:"強化購入",discarded:"容量超過",pending:"保留"};
   const items=ledger.entries.slice(-20).reverse().map(e=>`<li>${esc(new Date(e.at).toLocaleString("ja-JP"))} · ${auditNames[e.kind]||"保留"} ${e.seconds.toFixed(3)}秒${mode==="lab"&&e.note?" · "+esc(e.note):""}</li>`).join("");
-  const auditHTML=`<details class="kw-card boost-audit"><summary>BOOST取引記録（直近20件を表示）</summary>
+  const auditHTML=`<details data-preserve="boost-audit" class="kw-card boost-audit"><summary>BOOST取引記録（直近20件を表示）</summary>
     <p>獲得 ${ledger.earned.toFixed(3)}秒／使用 ${ledger.spent.toFixed(3)}秒／強化 ${ledger.upgrade.toFixed(3)}秒／容量超過 ${ledger.discarded.toFixed(3)}秒</p>
     
     ${items?`<ol>${items}</ol>`:"<p>まだ記録がありません。</p>"}</details>`;
@@ -1090,14 +1119,14 @@ function boostHTML(){
     <div class="kw-list">${labels.map((label,i)=>{
       const q=G.boostTrialPurchaseQuote(state,i);
       const limit=trialConfig.limits[i];
-      const lv=[...levels];lv[i]=limit===null?lv[i]+1:Math.min(limit,lv[i]+1);
+      const lv=[...levels];lv[i]=limit===null?Math.min(Number.MAX_SAFE_INTEGER,lv[i]+1):Math.min(limit,lv[i]+1);
       const nextState={...state,boost:{...state.boost,trialLevels:lv}};
       const after=G.boostValues(nextState);
-      const gainPreview=compactMode&&i<2?
-        `<small class="boost-gain-preview">獲得量 ${duration(v.offlineRate*3600)}/時 → ${duration(after.offlineRate*3600)}/時（+${(after.offlineRate*3600-v.offlineRate*3600).toFixed(3)}秒/時）</small>`:"";
+      const gainPreview=compactMode&&i<2&&q.cost!==undefined?
+        `<small class="boost-gain-preview">獲得量 ${duration(v.offlineRate*3600)}/時 → ${duration(after.offlineRate*3600)}/時（+${boostGainDelta(v.offlineRate*3600,levels[i],trialConfig.longtermGainCoefficient)}秒/時）</small>`:"";
       return `<div class="kw-card boost-trial-card">
         <div class="card-top"><strong>${esc(label)}</strong><span class="badge">Lv.${levels[i]}${limit===null?"":" / "+limit}</span></div>
-        <small>${esc(view(i,v,levels))} ${limit!==null&&q.current===limit?"（上限）":"→ "+esc(view(i,after,lv))}</small>${gainPreview}
+        <small>${esc(view(i,v,levels))} ${q.cost===undefined?"（上限）":"→ "+esc(view(i,after,lv))}</small>${gainPreview}
         <button class="wide-button" data-boost-trial-buy="${i}" ${!q.ok||readOnly||store.blocked?"disabled":""}${!q.ok&&q.reason?` title="${esc(q.reason)}" aria-label="${esc(label)}を強化。${esc(q.reason)}"`:""}>${q.cost!==undefined?"強化 · "+(compactMode?boostCostText(q.cost):duration(q.cost))+" BOOST"+(!q.ok?(q.reason==="BOOST残量が不足しています"?"（残量不足）":"（上限）"):""):esc(q.reason||"購入不可")}</button>
       </div>`;
     }).join("")}</div>
@@ -1534,7 +1563,7 @@ function refreshBoostShortcut(){
   if(!state||!state.intro.complete)return;
   const seconds=Math.max(0,state.boost.seconds);
   const active=state.boost.active&&seconds>0;
-  const capacity=G.boostValues(state).capacity;
+  const values=G.boostValues(state),capacity=values.capacity;
   const shortcut=$("boostQuick");
   if(shortcut){
     shortcut.classList.toggle("is-boosting",active);
@@ -1543,14 +1572,15 @@ function refreshBoostShortcut(){
     shortcut.setAttribute("aria-pressed",String(active));
     const label=`BOOST ${boostDuration(seconds)}。${active?"加速中。タップで停止":"タップで加速を開始"}${seconds<1&&!active?"。残量がない場合はBOOST画面を開きます":""}`;
     if(shortcut.getAttribute("aria-label")!==label)shortcut.setAttribute("aria-label",label);
-    shortcut.title=label;
+    if(shortcut.title!==label)shortcut.title=label;
     const time=$("boostQuickTime");
     if(time){
       // Two stable text glyphs, with a fixed box: no reflow as seconds change.
-      const display=active?"×"+G.boostTimeMultiplier(state):seconds>=3600?`${Math.floor(seconds/3600)}h`:seconds>=60?`${Math.floor(seconds/60)}m`:`${Math.floor(seconds)}s`;
+      const display=active?"×"+values.timeMultiplier:seconds>=3600?`${Math.floor(seconds/3600)}h`:seconds>=60?`${Math.floor(seconds/60)}m`:`${Math.floor(seconds)}s`;
       if(time.textContent!==display)time.textContent=display;
     }
-    shortcut.style.setProperty("--boost-ratio",String(Math.max(0,Math.min(1,seconds/capacity))));
+    const ratio=String(Math.max(0,Math.min(1,seconds/capacity)));
+    if(shortcut.style.getPropertyValue("--boost-ratio")!==ratio)shortcut.style.setProperty("--boost-ratio",ratio);
   }
   if(currentSub!=="boost"||sheetState==="closed")return;
   // The organizer's BOOST panel updates in place with the same geometry.
@@ -1558,17 +1588,17 @@ function refreshBoostShortcut(){
   const remaining=panel.querySelector("[data-boost-remaining]");
   if(remaining)remaining.textContent=`${boostDuration(seconds)} / ${boostDuration(capacity)}`;
   const activeDuration=panel.querySelector("[data-boost-duration]");
-  if(activeDuration)activeDuration.textContent=boostRemainingText(seconds,G.boostValues(state));
+  if(activeDuration)activeDuration.textContent=boostRemainingText(seconds,values);
   const badge=panel.querySelector("[data-boost-state]");
   if(badge)badge.textContent=active?"加速中":compactMode?"待機中":"蓄積中";
   const fill=panel.querySelector("[data-boost-progress]");
   if(fill)fill.style.width=`${(100*Math.min(1,seconds/capacity)).toFixed(2)}%`;
   const offline=panel.querySelector("[data-boost-fill]");
-  if(offline)offline.textContent=seconds>capacity?"容量超過旧残高を保護中":`満タンまで ${boostDuration(Math.max(0,(capacity-seconds)/G.boostValues(state).offlineRate))}（現実の離席時間）`;
+  if(offline)offline.textContent=seconds>capacity?"容量超過旧残高を保護中":`満タンまで ${boostDuration(Math.max(0,(capacity-seconds)/values.offlineRate))}（現実の離席時間）`;
   const button=panel.querySelector('button[data-action="toggle-boost"]');
   if(button){
     button.disabled=readOnly||store.blocked||(!active&&seconds<1);
-    button.textContent=active?"時間加速を停止":"時間×"+G.boostTimeMultiplier(state)+"を開始";
+    button.textContent=active?"時間加速を停止":"時間×"+values.timeMultiplier+"を開始";
   }
 }
 function render(force=false){

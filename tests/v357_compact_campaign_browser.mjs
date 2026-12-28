@@ -41,11 +41,16 @@ try {
   await page.goto(base+"?compact=1&dev=1");
   await page.waitForFunction(()=>window.KOTOWARI_DEBUG?.state()?.compactEconomy);
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","moment"));
-  assert.equal(await page.locator("#buildLabel").textContent(),"3.76");
+  assert.equal(await page.locator("#buildLabel").textContent(),"3.77");
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("organizer","boost"));
   assert.match(await page.locator("[data-boost-remaining]").textContent(),/7日/);
   await page.locator('[data-boost-set="2"]').click();
   assert.equal(await page.evaluate(()=>window.KOTOWARI_DEBUG.state().boost.selectedMultiplier),2);
+  const audit=page.locator(".boost-audit");
+  await audit.locator("summary").click();
+  await pause(2200);
+  assert.equal(await audit.evaluate(el=>el.open),true,"transaction history survives redraw");
+  await audit.locator("summary").click();
   const speed=page.locator("#boostSpeedInput");
   await speed.fill("37");await page.locator("[data-boost-custom-apply]").click();
   assert.equal(await page.evaluate(()=>window.KOTOWARI_DEBUG.state().boost.selectedMultiplier),37);
@@ -358,6 +363,19 @@ try {
  assert.equal(await short.locator("#sheet").getAttribute("data-state"), "full");
  await short.locator('#sheetHandle [data-action="collapse-sheet"]').tap();
  assert.ok(await short.locator("#sheet").isHidden());
+ await short.goto(base+"numbers.mjs");
+ await short.evaluate(async()=>{
+   const G=await import("./game.mjs"),S=await import("./save.mjs");
+   const s=G.createState(Date.now(),"normal",true);
+   s.intro.complete=true;s.intro.touches=8;G.addOrbs(s,"999999");
+   localStorage.setItem(S.KEYS.compact,S.encode(s,"threshold"));
+ });
+ await short.goto(base+"?compact=1&dev=1");
+ await short.waitForFunction(()=>window.KOTOWARI_DEBUG?.state()?.compactEconomy);
+ assert.equal(await short.evaluate(()=>window.KOTOWARI_DEBUG.state().time.unlocked),false);
+ await short.touchscreen.tap(layout.point.x,layout.point.y);
+ await short.waitForFunction(()=>document.body.dataset.uiStage==="time",null,{timeout:5000});
+ assert.equal(await short.evaluate(()=>window.KOTOWARI_DEBUG.state().time.unlocked),true);
  await phone.close();
  console.log("PASS compact campaign browser: mobile cards, purchase, automation, stages, persistence and isolation");
 }finally{await browser?.close();server?.kill();}
