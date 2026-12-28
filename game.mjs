@@ -1266,7 +1266,9 @@ export function compactBoostRatePerHour(baseLevel,offlineLevel){
 }
 export function compactBoostPrice(index,level){
   const q=COMPACT_BOOST;
-  return Math.ceil((q.baseCosts[index]*q.longtermPriceScale+q.longtermPriceAsymptote*level)/(level+q.longtermPriceScale));
+  // ceil(A - x) = A - floor(x). Avoid huge products rounding above A.
+  const A=q.longtermPriceAsymptote;
+  return A-Math.floor((A-q.baseCosts[index])*q.longtermPriceScale/(level+q.longtermPriceScale));
 }
 export function compactBoostEquivalentLevel(legacyLevel){
   if(legacyLevel===0)return 0;

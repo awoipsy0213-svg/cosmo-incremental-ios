@@ -41,11 +41,16 @@ try {
   await page.goto(base+"?compact=1&dev=1");
   await page.waitForFunction(()=>window.KOTOWARI_DEBUG?.state()?.compactEconomy);
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","moment"));
-  assert.equal(await page.locator("#buildLabel").textContent(),"3.76");
+  assert.equal(await page.locator("#buildLabel").textContent(),"3.77");
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("organizer","boost"));
   assert.match(await page.locator("[data-boost-remaining]").textContent(),/7日/);
   await page.locator('[data-boost-set="2"]').click();
   assert.equal(await page.evaluate(()=>window.KOTOWARI_DEBUG.state().boost.selectedMultiplier),2);
+  const audit=page.locator(".boost-audit");
+  await audit.locator("summary").click();
+  await pause(2200);
+  assert.equal(await audit.evaluate(el=>el.open),true,"transaction history survives redraw");
+  await audit.locator("summary").click();
   const speed=page.locator("#boostSpeedInput");
   await speed.fill("37");await page.locator("[data-boost-custom-apply]").click();
   assert.equal(await page.evaluate(()=>window.KOTOWARI_DEBUG.state().boost.selectedMultiplier),37);

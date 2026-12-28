@@ -27,10 +27,10 @@ function storageOf(map){
 check("release identifiers and uncapped gain paths",()=>{
   assert.equal(COMPACT_BOOST.version,2);
   assert.deepEqual(COMPACT_BOOST.limits,[null,null,22,8,32]);
-  assert.ok(read("app.mjs").includes('const APP_RELEASE="3.76"'));
-  assert.ok(read("index.html").includes('id="buildLabel" hidden aria-hidden="true">3.76</span>'));
-  assert.ok(read("update.html").includes('const RELEASE="3.76"'));
-  assert.ok(read("sw.js").includes('const APP_RELEASE = "3.76"'));
+  assert.ok(read("app.mjs").includes('const APP_RELEASE="3.77"'));
+  assert.ok(read("index.html").includes('id="buildLabel" hidden aria-hidden="true">3.77</span>'));
+  assert.ok(read("update.html").includes('const RELEASE="3.77"'));
+  assert.ok(read("sw.js").includes('const APP_RELEASE = "3.77"'));
   assert.ok(read("app.mjs").includes("gainPreview"),"purchase preview shows gain delta");
   assert.ok(!read("app.mjs").includes("Lv.${levels[i]} / ${trialConfig.limits[i]}"),"no MAX badge for uncapped paths");
 });
@@ -208,3 +208,11 @@ check("import of a v3.75 backup migrates with pre-import archive",()=>{
 });
 
 console.log("PASS v376 BOOST long-term gain, price, migration and save protection ("+passed+" checks)");
+
+check("v377 integer BOOST price agrees with exact rational rounding",()=>{
+  for(const index of [0,1])for(const lv of [0,1,20,210,1080,100000,69660000,2**48,Number.MAX_SAFE_INTEGER-1]){
+    const n=BigInt(lv),den=n+1080n;
+    const expected=(BigInt(index?600:300)*1080n+64800n*n+den-1n)/den;
+    assert.equal(G.compactBoostPrice(index,lv),Number(expected));
+  }
+});
