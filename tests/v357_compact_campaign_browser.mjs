@@ -363,6 +363,19 @@ try {
  assert.equal(await short.locator("#sheet").getAttribute("data-state"), "full");
  await short.locator('#sheetHandle [data-action="collapse-sheet"]').tap();
  assert.ok(await short.locator("#sheet").isHidden());
+ await short.goto(base+"numbers.mjs");
+ await short.evaluate(async()=>{
+   const G=await import("./game.mjs"),S=await import("./save.mjs");
+   const s=G.createState(Date.now(),"normal",true);
+   s.intro.complete=true;s.intro.touches=8;G.addOrbs(s,"999999");
+   localStorage.setItem(S.KEYS.compact,S.encode(s,"threshold"));
+ });
+ await short.goto(base+"?compact=1&dev=1");
+ await short.waitForFunction(()=>window.KOTOWARI_DEBUG?.state()?.compactEconomy);
+ assert.equal(await short.evaluate(()=>window.KOTOWARI_DEBUG.state().time.unlocked),false);
+ await short.touchscreen.tap(layout.point.x,layout.point.y);
+ await short.waitForFunction(()=>document.body.dataset.uiStage==="time",null,{timeout:5000});
+ assert.equal(await short.evaluate(()=>window.KOTOWARI_DEBUG.state().time.unlocked),true);
  await phone.close();
  console.log("PASS compact campaign browser: mobile cards, purchase, automation, stages, persistence and isolation");
 }finally{await browser?.close();server?.kill();}
