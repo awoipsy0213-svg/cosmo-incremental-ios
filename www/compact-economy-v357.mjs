@@ -2,6 +2,9 @@
 // Storage and later stages are supplied by the campaign adapter.
 import {COMPACT_PACING as P} from "./balance-config.mjs";
 function factory(){
+// v3.78: raise output per level. Match reinvestment costs to avoid a runaway
+// purchase loop. Keep the first tap, first moment purchases and source 01 entry.
+const yieldScale=3, logScale=Math.log10(yieldScale);
 const observers=new WeakMap();
 const observe=(s,fn,report)=>{observers.set(s,report);try{return fn();}finally{observers.delete(s);}};
 const record=(s,key,value)=>observers.get(s)?.[key]?.(value);
@@ -23,7 +26,7 @@ for(let k=0;k<2;k++){
  priceUnits[k][0]=pricePrefix[k][0]=Z;
  for(let l=1;l<=CAP;l++){
   const L=l-1,F=1+2*L/(L+100)*2000/(L+2000),H=.00008*Math.max(0,L-1500)/Math.LN10,B=k===0?1+4*Math.exp(-L/120):1.10;
-  priceUnits[k][l]=units[l]+lg(F*B)+H+P.sourcePriceBands.reduce((v,[start,rate])=>v+Math.max(0,L-start)*lg(rate),0);
+  priceUnits[k][l]=(k===0&&l===1?0:logScale)+units[l]+lg(F*B)+H+P.sourcePriceBands.reduce((v,[start,rate])=>v+Math.max(0,L-start)*lg(rate),0);
   pricePrefix[k][l]=add(pricePrefix[k][l-1],priceUnits[k][l]);
  }
 }
@@ -36,13 +39,13 @@ const factor=s=>Math.sqrt(1+2*(s.lifetime===Z?0:add(0,s.lifetime)*Math.LN10));
 const earlyProductionLog=l=>lg(2)*Math.min(1,Math.max(0,(400-l)/250));
 const sourcePenalty=l=>1+P.sourceOutputPenalty*Math.max(0,l-1)/(Math.max(0,l-1)+P.sourceOutputKnee);
 const legacySource=(s,k)=>s.sources[k%30].rank===k?s.pacing.sources[k%30]:0;
-const baseTap=(s,l)=>1+P.baseTapStep*l+(P.oldTapStep-P.baseTapStep)*Math.min(l,s.pacing.moment0);
+const baseTap=(s,l)=>1+yieldScale*(P.baseTapStep*l+(P.oldTapStep-P.baseTapStep)*Math.min(l,s.pacing.moment0));
 function engraveMultiplier(s,k,l=el(s,k)){
  const old=k==="reward"?P.oldEngravingRewardScale:P.oldEngravingScale;
  const rate=k==="reward"?P.engravingRewardScale:P.engravingScale;
  return 1+rate*eff(l)+(old-rate)*eff(Math.min(l,s.pacing.engraving[eid[k]]));
 }
-function sourceOutput(s,k,l){if(!l)return Z;const beta=.00045/(1+.12*Math.sqrt(eff(el(s,"transcend"))));const W=(18+12*Math.exp(-(l-1)/80))*(1+.12*Math.log2(1+Math.floor(k/30)))*Math.exp(beta*(l-1))*sourcePenalty(l)/sourcePenalty(legacySource(s,k));return (k===0?earlyProductionLog(l):0)+base(k)+add(prefix[l]-lg(W),k>0?-lg(12):Z)-phase[l]*lg(2)+lg(factor(s)*engraveMultiplier(s,"source"))}
+function sourceOutput(s,k,l){if(!l)return Z;const beta=.00045/(1+.12*Math.sqrt(eff(el(s,"transcend"))));const W=(18+12*Math.exp(-(l-1)/80))*(1+.12*Math.log2(1+Math.floor(k/30)))*Math.exp(beta*(l-1))*sourcePenalty(l)/sourcePenalty(legacySource(s,k));return logScale+(k===0?earlyProductionLog(l):0)+base(k)+add(prefix[l]-lg(W),k>0?-lg(12):Z)-phase[l]*lg(2)+lg(factor(s)*engraveMultiplier(s,"source"))}
 function production(s){
  let total=Z;
  for(const x of s.sources)if(x.rank>=0)total=add(total,sourceOutput(s,x.rank,x.level));
@@ -75,9 +78,9 @@ function tap(s,rng=Math.random){const reflected=nextReflects(s);s.combo=nextComb
 function nextSource(s){const k=s.front+1,i=k%30,o=s.sources[i];if(!s.sourceUnlocked||base(k)+priceUnits[priceIndex(k)][CAP]>MAX)return null;return {kind:"source",i,rank:k,level:0,max:CAP,fresh:true,breakthrough:k>=30,ready:k<30||o.rank===k-30&&o.level===CAP}}
 function cards(s,kind,{automatic=false}={}){if(kind==="source"){if(!s.sourceUnlocked)return [];const a=s.sources.flatMap((v,i)=>v.rank<0?[]:[{kind,i,rank:v.rank,level:v.level,max:CAP,ready:true}]);const n=nextSource(s);if(n&&(!automatic||!n.breakthrough))a.push(n);return a}if(!["moment","engraving"].includes(kind))return [];if(kind==="engraving"&&!s.engravingUnlocked)return [];const levels=s[kind],i=levels.findIndex((v,j)=>!v&&!retired(kind,j)),max=j=>kind==="engraving"&&E[j][3]==="feature"?1:LIM,a=levels.flatMap((v,j)=>v&&!retired(kind,j)?[{kind,i:j,rank:j,level:v,max:max(j),ready:true}]:[]);if(i>=0)a.push({kind,i,rank:i,level:0,max:max(i),fresh:true,ready:kind!=="moment"||i!==7||s.sourceUnlocked});return a}
 const key=c=>c.kind+":"+(c.kind==="source"?c.rank:c.i),wallet=(s,k)=>k==="engraving"?s.existence:s.orbs,mod=(s,k)=>k==="engraving"?0:lg(discount(s));
-function unit(s,c,l=c.level){if(l>=c.max)return Infinity;return mod(s,c.kind)+(c.kind==="source"?base(c.rank)+priceUnits[priceIndex(c.rank)][l+1]:c.kind==="moment"?lg(M[c.i][2])+l*lg(MOMENT_PRICE_RATE):lg(E[c.i][2])+P.engravingPricePower*lg(1+l/ENGRAVING_PRICE_DIVISOR))}
+function unit(s,c,l=c.level){if(l>=c.max)return Infinity;return mod(s,c.kind)+(c.kind==="source"?base(c.rank)+priceUnits[priceIndex(c.rank)][l+1]:c.kind==="moment"?(l===0?0:logScale)+lg(M[c.i][2])+l*lg(MOMENT_PRICE_RATE):lg(E[c.i][2])+P.engravingPricePower*lg(1+l/ENGRAVING_PRICE_DIVISOR))}
 const fourthPowers=n=>{const a=BigInt(n);return a*(a+1n)*(2n*a+1n)*(3n*a*a+3n*a-1n)/30n};
-function cost(s,c,n){if(!n)return Z;if(n===1)return unit(s,c);if(c.kind==="source"){const p=pricePrefix[priceIndex(c.rank)];return mod(s,c.kind)+base(c.rank)+sub(p[c.level+n],p[c.level]);}if(c.kind==="moment"){const d=Math.log(MOMENT_PRICE_RATE);return unit(s,c,c.level+n-1)+lg(-Math.expm1(-d*n)/(-Math.expm1(-d)))}return lg(E[c.i][2])+lg(Number(fourthPowers(BigInt(c.level)+BigInt(n)+3n)-fourthPowers(BigInt(c.level)+3n)))-P.engravingPricePower*lg(ENGRAVING_PRICE_DIVISOR)}
+function cost(s,c,n){if(!n)return Z;if(n===1)return unit(s,c);if(c.kind==="source"){const p=pricePrefix[priceIndex(c.rank)];return mod(s,c.kind)+base(c.rank)+sub(p[c.level+n],p[c.level]);}if(c.kind==="moment"){if(c.level===0)return add(unit(s,c),cost(s,{...c,level:1},n-1));const d=Math.log(MOMENT_PRICE_RATE);return unit(s,c,c.level+n-1)+lg(-Math.expm1(-d*n)/(-Math.expm1(-d)))}return lg(E[c.i][2])+lg(Number(fourthPowers(BigInt(c.level)+BigInt(n)+3n)-fourthPowers(BigInt(c.level)+3n)))-P.engravingPricePower*lg(ENGRAVING_PRICE_DIVISOR)}
 function bound(hi,p){let lo=0;while(lo<hi){const mid=lo+Math.ceil((hi-lo)/2);if(p(mid))lo=mid;else hi=mid-1}return lo}
 function quote(s,c,mode="MAX",limit=c.max-c.level){if(!c.ready||c.level>=c.max)return {count:0,cost:Z};let n=Math.min(c.max-c.level,limit);if(mode==="1")n=Math.min(n,1);if(mode==="10")n=Math.min(n,10);if(mode==="NEXT")n=Math.min(n,c.kind==="source"?(marks.find(x=>x>c.level)??CAP)-c.level:Math.min(c.max-c.level,10-c.level%10));const count=bound(n,k=>covers(wallet(s,c.kind),cost(s,c,k)));return {count,cost:cost(s,c,count)}}
 function debit(s,k,v){const w=wallet(s,k);if(!covers(w,v))throw Error("残高不足");s[k==="engraving"?"existence":"orbs"]=sub(w,v);if(k!=="engraving")record(s,"spent",v)}

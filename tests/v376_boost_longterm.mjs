@@ -27,10 +27,10 @@ function storageOf(map){
 check("release identifiers and uncapped gain paths",()=>{
   assert.equal(COMPACT_BOOST.version,2);
   assert.deepEqual(COMPACT_BOOST.limits,[null,null,22,8,32]);
-  assert.ok(read("app.mjs").includes('const APP_RELEASE="3.77"'));
-  assert.ok(read("index.html").includes('id="buildLabel" hidden aria-hidden="true">3.77</span>'));
-  assert.ok(read("update.html").includes('const RELEASE="3.77"'));
-  assert.ok(read("sw.js").includes('const APP_RELEASE = "3.77"'));
+  assert.ok(read("app.mjs").includes('const APP_RELEASE="3.78"'));
+  assert.ok(read("index.html").includes('id="buildLabel" hidden aria-hidden="true">3.78</span>'));
+  assert.ok(read("update.html").includes('const RELEASE="3.78"'));
+  assert.ok(read("sw.js").includes('const APP_RELEASE = "3.78"'));
   assert.ok(read("app.mjs").includes("gainPreview"),"purchase preview shows gain delta");
   assert.ok(!read("app.mjs").includes("Lv.${levels[i]} / ${trialConfig.limits[i]}"),"no MAX badge for uncapped paths");
 });
