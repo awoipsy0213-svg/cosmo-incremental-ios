@@ -2,9 +2,9 @@
 // Storage and later stages are supplied by the campaign adapter.
 import {COMPACT_PACING as P} from "./balance-config.mjs";
 function factory(){
-// v3.78: raise output per level. Match reinvestment costs to avoid a runaway
+// v3.79: raise output per level. Match reinvestment costs to avoid a runaway
 // purchase loop. Keep the first tap, first moment purchases and source 01 entry.
-const yieldScale=3, logScale=Math.log10(yieldScale);
+const yieldScale=15, logScale=Math.log10(yieldScale);
 const observers=new WeakMap();
 const observe=(s,fn,report)=>{observers.set(s,report);try{return fn();}finally{observers.delete(s);}};
 const record=(s,key,value)=>observers.get(s)?.[key]?.(value);
