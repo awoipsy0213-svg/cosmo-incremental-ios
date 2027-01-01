@@ -69,8 +69,8 @@ const close=(a,b,msg)=>assert.ok(Math.abs(a-b)<1e-8,msg+" "+a+" vs "+b);
 const econ=C.fresh();econ.sourceUnlocked=true;econ.engravingUnlocked=true;
 const row=(kind,i,level,rank=i)=>({kind,i,rank,level,max:kind==="source"?C.CAP:C.LIM,ready:true});
 close(C.unit(econ,row("source",0,0)),Math.log10(75),"source01 initial");
-close(C.unit(econ,row("source",1,0)),Math.log10(45*10**5.3*1.1),"higher source initial");
-close(C.unit(econ,row("moment",0,1))-C.unit(econ,row("moment",0,0)),Math.log10(3*1.08),"first repeat purchase");
+close(C.unit(econ,row("source",1,0)),Math.log10(225*10**5.3*1.1),"higher source initial");
+close(C.unit(econ,row("moment",0,1))-C.unit(econ,row("moment",0,0)),Math.log10(15*1.08),"first repeat purchase");
 close(C.unit(econ,row("engraving",0,1)),Math.log10(.001*(1+1/4)**4),"engraving ratio");
 for(const rank of [0,1,29,30]){
  let prev=-Infinity;
@@ -88,7 +88,7 @@ for(const kind of ["moment","engraving"]){
  close(C.cost(econ,c,100),v,kind+" prefix");
 }
 const c0=row("source",0,442);const expected=C.sourceOutput(econ,0,442);
-assert.ok(Math.abs(10**expected-3*331808/(1+.25*441/691))<9,"new source output penalty");
+assert.ok(Math.abs(10**expected-15*331808/(1+.25*441/691))<9,"new source output penalty");
 const original=C.encode(econ),preview=C.effectPreview(econ,c0,10);
 assert.ok(preview.current.endsWith("/s")&&preview.delta.startsWith("+"));assert.equal(C.encode(econ),original);
 const cycle=C.fresh();cycle.sourceUnlocked=true;cycle.orbs=C.parse("1e500");
@@ -212,12 +212,12 @@ console.log("PASS pacing: monotone price, bulk cost, preserved production, previ
  assert.equal(C.convergenceQuote(c).steps,1);
  const below=C.fresh();C.earn(below,Math.log10(999999.99999));
  assert.equal(below.sourceUnlocked,false);assert.equal(C.convergenceQuote(below).steps,0);
- close(10**C.sourceOutput(c,0,1),3,"first source");
+ close(10**C.sourceOutput(c,0,1),15,"first source");
  for(let l=2;l<=C.CAP;l++)assert.ok(C.sourceOutput(c,0,l)>C.sourceOutput(c,0,l-1),"first source Lv"+l);
  const price=C.unit(c,C.cards(c,"source")[0]);
  close(10**price,75,"unchanged initial price");
  assert.equal(C.buy(c,"source:0","1").count,1);
- close(10**C.production(c),3,"initial production");
+ close(10**C.production(c),15,"initial production");
  assert.deepEqual(C.decode(C.encode(c)),c);
  console.log("PASS v371 first source 10000 levels, exact threshold, save roundtrip");
 }
@@ -256,7 +256,7 @@ for(const mode of ["1","MAX","grade","cheap","auto"]){
 }
 
 // Fixed-budget checkpoints from the adopted pacing comparison. Each amount is independent.
-for(const [kind,logBudget,expected] of [["moment",6,111],["source",12,684],["engraving",1,22]]){
+for(const [kind,logBudget,expected] of [["moment",6,90],["source",12,631],["engraving",1,22]]){
  const c=C.fresh();c.sourceUnlocked=c.engravingUnlocked=true;
  c.orbs=c.existence=logBudget;
  assert.equal(C.buy(c,kind+":0","MAX").count,expected,kind+" budget");
@@ -268,10 +268,10 @@ for(const [kind,logBudget,expected] of [["moment",6,111],["source",12,684],["eng
  src.front=0;src.sources[0]={rank:0,level:442};src.engraving[0]=10;src.engraving[1]=10;src.engraving[2]=10;
  src.runEarned=6;const oldData=JSON.parse(C.encode(src));delete oldData.pacing;
  const migrated=C.decode(JSON.stringify(oldData));
- close(10**C.expectedTap(migrated),(1+6*100)*(1+.06*10),"grandfathered manual effect");
- assert.ok(Math.abs(10**C.sourceOutput(migrated,0,442)-3*331808*(1+.06*10))<15,"old source effect");
+ close(10**C.expectedTap(migrated),(1+30*100)*(1+.06*10),"grandfathered manual effect");
+ assert.ok(Math.abs(10**C.sourceOutput(migrated,0,442)-15*331808*(1+.06*10))<15,"old source effect");
  close(10**C.convergenceQuote(migrated).reward,.001*(1+.08*10),"old reward");
- assert.equal(C.effectPreview(migrated,{kind:"moment",i:0,level:100},1).delta,"+5.1/tap");
+ assert.equal(C.effectPreview(migrated,{kind:"moment",i:0,level:100},1).delta,"+25.5/tap");
  assert.deepEqual(C.decode(C.encode(migrated)),migrated);
  assert.throws(()=>C.decode(JSON.stringify({...oldData,pacing:{version:1,moment0:101,sources:Array(30).fill(0),engraving:Array(12).fill(0)}})));
  assert.ok(C.converge(migrated));assert.equal(migrated.pacing.moment0,0);assert.ok(migrated.pacing.sources.every(x=>x===0));assert.equal(migrated.pacing.engraving[0],10);
