@@ -679,3 +679,53 @@ body.compact-campaign #appRoot .engraving-core{z-index:1}
 body.compact-campaign #appRoot .engraving-atlas .engraving-node{
   z-index:2;pointer-events:auto;
 }
+
+/* v3.80: fixed two-line readout. Let the secondary role yield to the name. */
+body.compact-campaign #appRoot #sheetBody .compact-campaign-card{
+  box-sizing:border-box; grid-template-rows:44px;
+  padding-block:2px; align-content:center;
+  font-variant-numeric:tabular-nums;
+}
+body.compact-campaign.high-contrast #appRoot #sheetBody .compact-campaign-card{padding-block:1px}
+body.compact-campaign #appRoot #sheetBody .compact-campaign-info{
+  grid-template-rows:18px 18px; gap:1px; align-content:start;
+  padding:1px 0 0; box-sizing:border-box; height:42px;
+}
+body.compact-campaign #appRoot #sheetBody .compact-campaign-name{
+  grid-template-columns:minmax(0,1fr) minmax(0,max-content) minmax(0,max-content);
+  align-items:center; gap:4px; letter-spacing:normal;
+}
+body.compact-campaign #appRoot #sheetBody .compact-name-label{
+  gap:3px; align-items:center;
+}
+body.compact-campaign #appRoot #sheetBody [data-c-name]{
+  flex:0 0 auto; max-width:100%; font-size:12px; font-weight:700;
+}
+body.compact-campaign #appRoot #sheetBody [data-c-role]{font-size:10px}
+body.compact-campaign #appRoot #sheetBody .compact-campaign-name :is([data-c-level],[data-c-meta]){
+  font-size:11px; max-width:none; line-height:17px;
+  white-space:nowrap; text-overflow:ellipsis; overflow:hidden;
+}
+body.compact-campaign #appRoot #sheetBody .compact-campaign-effects{
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center;
+}
+body.compact-campaign #appRoot #sheetBody .compact-campaign-effects span{
+  font-size:12px; line-height:17px; letter-spacing:0;
+}
+body.compact-campaign #appRoot #sheetBody .compact-campaign-buy{
+  display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:18px 16px;
+  align-content:center; align-items:center; justify-items:center;
+  padding:0 2px; gap:0; letter-spacing:0;
+}
+body.compact-campaign #appRoot #sheetBody .compact-campaign-buy [data-c-count]{line-height:16px}
+body.compact-campaign #appRoot #compactOrbHud .compact-orb-balance,
+body.compact-campaign #appRoot #compactOrbHud #compactIncome{grid-template-columns:minmax(0,1fr)}
+body.compact-campaign #appRoot #compactOrbHud .compact-income-item{min-width:0}
+@media(max-width:360px){
+  body.compact-campaign #appRoot #sheetBody .compact-campaign-name{gap:3px}
+  body.compact-campaign #appRoot #sheetBody .compact-campaign-name :is([data-c-level],[data-c-meta]){
+    font-size:10px; letter-spacing:-.02em;
+  }
+  body.compact-campaign #appRoot #sheetBody .compact-campaign-effects span{font-size:11px;letter-spacing:-.02em}
+  body.compact-campaign #appRoot #sheetBody [data-c-name]{font-size:11px}
+}

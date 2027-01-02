@@ -70,7 +70,19 @@ const econ=C.fresh();econ.sourceUnlocked=true;econ.engravingUnlocked=true;
 const row=(kind,i,level,rank=i)=>({kind,i,rank,level,max:kind==="source"?C.CAP:C.LIM,ready:true});
 close(C.unit(econ,row("source",0,0)),Math.log10(75),"source01 initial");
 close(C.unit(econ,row("source",1,0)),Math.log10(225*10**5.3*1.1),"higher source initial");
-close(C.unit(econ,row("moment",0,1))-C.unit(econ,row("moment",0,0)),Math.log10(15*1.08),"first repeat purchase");
+close(C.unit(econ,row("moment",0,1))-C.unit(econ,row("moment",0,0)),Math.log10(4*1.08),"first repeat purchase");
+for(const kind of ["moment","source"]){
+ const c=row(kind,0,0);
+ for(let start=0;start<=5;start++){
+  c.level=start;
+  let sum=C.Z;
+  for(let n=1;n<=15;n++){
+   sum=C.add(sum,C.unit(econ,c,start+n-1));
+   close(C.cost(econ,c,n),sum,"entry curve vs sequential");
+  }
+ }
+}
+close(C.unit(econ,row("moment",0,4)),Math.log10(5*15*1.08**4),"original curve restored at purchase 5");
 close(C.unit(econ,row("engraving",0,1)),Math.log10(.001*(1+1/4)**4),"engraving ratio");
 for(const rank of [0,1,29,30]){
  let prev=-Infinity;

@@ -41,7 +41,7 @@ try {
   await page.goto(base+"?compact=1&dev=1");
   await page.waitForFunction(()=>window.KOTOWARI_DEBUG?.state()?.compactEconomy);
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","moment"));
-  assert.equal(await page.locator("#buildLabel").textContent(),"3.79");
+  assert.equal(await page.locator("#buildLabel").textContent(),"3.80");
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("organizer","boost"));
   assert.match(await page.locator("[data-boost-remaining]").textContent(),/7日/);
   await page.locator('[data-boost-set="2"]').click();
@@ -141,6 +141,32 @@ try {
     assert.ok(result,"price and count must match current transaction quote for "+kind);
   };
   for(let i=0;i<4;i++){await checkQuotes("moment");await page.locator("#purchaseCycle").click();}
+  // Exercise fully populated compact readouts without changing the save.
+  const clipped=await page.evaluate(()=>{
+    const row=document.querySelector('[data-compact-card]').cloneNode(true);
+    const faults=[];
+    const parent=document.querySelector('[data-compact-list]');
+    parent.appendChild(row);
+    try{
+      for(const kind of ["source","moment","engraving"]){
+        row.dataset.compactCardKind=kind;
+        const source=kind==="source";
+        const sample={name:source?"エルネ":kind==="moment"?"原初":"干渉の理",role:source?"":"基礎タップ",
+          level:source?"Lv.9,999/10,000":"Lv.3,500/∞",meta:source?"次 10,000":"次 3,510",
+          effect:source?"1.23e+108/s":"89,251/tap",delta:source?"+1.23e+105/s":"+25,500/tap",count:"×10,000"};
+        for(const [k,v] of Object.entries(sample))row.querySelector("[data-c-"+k+"]").textContent=v;
+        const card=row.getBoundingClientRect(),buy=row.querySelector("button").getBoundingClientRect();
+        if(card.height!==50||buy.height<44||buy.right>card.right+1||card.right>innerWidth+1)faults.push(kind+" bounds");
+        for(const k of ["name","level","meta","effect","delta","count"]){
+          const node=row.querySelector("[data-c-"+k+"]");
+          if(!node.clientWidth||node.scrollWidth>node.clientWidth+1||node.getBoundingClientRect().right>buy.right+1)
+            faults.push([kind,k,node.clientWidth,node.scrollWidth]);
+        }
+      }
+    }finally{row.remove()}
+    return faults;
+  });
+  assert.deepEqual(clipped,[],"compact layout "+width+" "+JSON.stringify(clipped));
   const coins=page.locator("[data-c-cost] .compact-resource-glyph.orb-cost");
   assert.ok(await coins.count()>0);
   assert.ok(await coins.evaluateAll(nodes=>nodes.every(n=>{
