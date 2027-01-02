@@ -1,5 +1,5 @@
 import {C,unpack,fromLog,compactCardName,formatShardAmount} from "./compact-campaign-v357.mjs";
-import {A} from "./numbers.mjs";
+import {A,formatOrbAmount} from "./numbers.mjs";
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf=x=>x.toLocaleString("ja-JP");
 // Display the upper bound of the canonical Amount, without binary-float ceil
@@ -78,6 +78,26 @@ function jumpToEngraving(root,event){
  root.querySelector("[data-tree-target]")?.removeAttribute("data-tree-target");
  card.setAttribute("data-tree-target","");
 }
+function patchNextSourceProgress(list,c,cards,notation){
+ const next=cards.find(row=>row.fresh&&!row.breakthrough&&row.ready);
+ const affordable=next&&C.quote(c,next,"1").count>0;
+ const revealed=next&&next.rank>0&&c.sources[next.rank-1].level>=C.sourceRevealLevel;
+ const progress=list.querySelector("[data-next-source]");
+ progress.hidden=!affordable&&!revealed;
+ if(progress.hidden)return;
+ const price=C.unit(c,next);
+ const meter=progress.querySelector("progress");
+ meter.value=affordable?100:Math.min(99,Math.floor(100*10**(c.orbs-price)));
+ const update=(selector,value)=>{
+  const node=progress.querySelector(selector);
+  if(node.textContent!==value)node.textContent=value;
+ };
+ update("[data-next-name]",compactCardName("source",next));
+ update("[data-next-wallet]",formatOrbAmount(fromLog(c.orbs),"floor",notation));
+ update("[data-next-cost]",compactOrbCost(fromLog(price),notation));
+ const saving=c.settings.master&&c.settings.source&&C.own(c,"sourceAuto");
+ update("[data-next-note]",affordable?"購入できます":saving?"自動購入は次の源を優先します":"手動購入で所持オーブが減ると進捗も戻ります");
+}
 export function patchCompactCards(root,s,kind,blocked=false,_force=false,decoded=null){
  const c=decoded??unpack(s),cards=rows(c,kind),signature=kind+":"+cards.map(row=>C.key(row)+":"+(row.fresh?1:0)).join(",");
  const active=root.contains(document.activeElement)?document.activeElement?.dataset.compactBuy:null;
@@ -88,12 +108,16 @@ export function patchCompactCards(root,s,kind,blocked=false,_force=false,decoded
   root.innerHTML='<div class="compact-campaign-list" data-compact-list>'+(
     cards.map(x=>markup(x,kind)).join(""))+
     (!cards.length?'<div class="automation-empty">'+(kind==="engraving"?"初回収束で解放":"未解放")+'</div>':"")+'</div>';
+  if(kind==="source"){
+   root.insertAdjacentHTML("afterbegin",'<section class="next-source-progress" data-next-source aria-label="次の源の購入進捗" hidden><strong data-next-name></strong><div class="next-source-amounts"><span>所持 <b data-next-wallet></b></span><span>初価 <b data-next-cost></b></span></div><progress max="100" aria-label="次の源の購入進捗"></progress><small data-next-note></small></section>');
+  }
   if(kind==="engraving"&&c.engravingUnlocked){
    root.insertAdjacentHTML("afterbegin",engravingTree(c,cards));
    root.querySelector(".engraving-atlas").addEventListener("click",event=>jumpToEngraving(root,event));
   }
   root.dataset.compactSignature=signature;root.scrollTop=top;
  }
+ if(kind==="source")patchNextSourceProgress(root,c,cards,s.settings.notation);
  const byKey=new Map([...root.querySelectorAll("[data-compact-card]")].map(n=>[n.dataset.compactCard,n]));
  const set=(el,selector,value)=>{const n=el.querySelector(selector);if(n.textContent!==value)n.textContent=value;if(n.title!==value)n.title=value;};
  let ready=0;
@@ -159,7 +183,7 @@ export function compactPurchaseHint(c){
  if(!c.settings.master)return "一時停止中・個別設定は保持されます";
  if(!c.settings.source)return "放置で源を育てるには、源の自動購入をオン";
  if(c.sourceUnlocked&&c.front<29){
-  const focus=c.settings.priority.source==="grade"?"源に集中・Lv14で次の源へ":"源に集中・安い順";
+  const focus="源に集中・Lv14で次の源へ";
   return c.settings.moment?focus+"。残りで刹那を強化":focus;
  }
  if(!c.settings.moment)return "源に集中・タップ併用時は刹那もオンに";

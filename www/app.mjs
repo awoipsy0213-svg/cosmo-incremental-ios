@@ -21,7 +21,7 @@ import {purchasePreview} from "./purchase-preview-v338.mjs";
 import {momentBrief,compactEffectValue} from "./purchase-clarity-v339.mjs";
 import {UNLOCK_COPY,uxSnapshot,uxChanges,unlockRatio,accumulateTapGain,guideSteps,residueSnapshot,residueGains,mergeResidueFeedback,residueFeedbackRows} from "./ux-polish-v355.mjs";
 
-const APP_RELEASE="3.82";
+const APP_RELEASE="3.83";
 const $=id=>document.getElementById(id);
 // Keep stable DOM nodes during idle refreshes; only owned display regions use this cache.
 const renderedHTML=new WeakMap();
@@ -480,6 +480,29 @@ $("compactOrbHud").addEventListener("keydown",e=>{
   setCompactDpsOpen(false);
   $("compactDpsToggle").focus();
 });
+function renderFirstPurchase(c){
+  const guide=$("firstPurchaseGuide");
+  guide.hidden=!c||currentStage!=="existence"||sheetState!=="closed"||c.convergenceCount>0||c.moment[0]>0;
+  if(guide.hidden)return;
+  const hint=$("firstPurchaseHint"),button=$("firstPurchaseOpen");
+  button.hidden=true;
+  if(!state.intro.complete){
+    hint.hidden=false;
+    patchText(hint,"光に触れる · "+state.intro.touches+" / "+CONFIG.provisional.introTouches);
+    return;
+  }
+  const first=Compact.cards(c,"moment")[0],price=Compact.unit(c,first);
+  const affordable=Compact.covers(c.orbs,price);
+  hint.hidden=affordable;
+  button.hidden=!affordable;
+  if(!affordable)patchText(hint,"原初まで あと"+o(compactAmount(Compact.sub(price,c.orbs)),"ceil")+"オーブ");
+}
+$("firstPurchaseOpen").addEventListener("click",()=>{
+  currentSub="moment";
+  setSheet("half");
+  render(true);
+  $("sheetBody").querySelector("[data-compact-buy]")?.focus({preventScroll:true});
+});
 function renderWorld(){
   document.body.classList.toggle("is-intro",!state.intro.complete);
   document.body.style.setProperty("--intro-light",String(.2+.8*Math.min(1,state.intro.touches/CONFIG.provisional.introTouches)));
@@ -497,6 +520,7 @@ function renderWorld(){
   $("stageTitle").textContent=stage.name;
   $("activeStageTitle").textContent=`ステージ · ${stage.name}`;
   const compactView=compactMode?compactState(state):null;
+  renderFirstPurchase(compactView);
   const rate=compactView?compactAmount(Compact.production(compactView)):G.production(state);
   const tap=compactView?compactAmount(Compact.nextTapPreview(compactView)):G.tapPower(state);
   // DEC-20261126-010: stage-local income, shown only when the corresponding gain is active.

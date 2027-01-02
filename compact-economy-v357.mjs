@@ -64,9 +64,7 @@ const factor=s=>Math.sqrt(1+2*(s.lifetime===Z?0:add(0,s.lifetime)*Math.LN10));
 const earlyProductionLog=l=>lg(2)*Math.min(1,Math.max(0,(400-l)/250));
 const sourcePenalty=l=>1+P.sourceOutputPenalty*Math.max(0,l-1)/(Math.max(0,l-1)+P.sourceOutputKnee);
 const legacySource=(s,k)=>s.sources[k%30].rank===k?s.pacing.sources[k%30]:0;
-// v3.82: independent from price curves. Linked taps already use the scaled production.
-const tapStepScale=8*6*yieldScale;
-const productionBonus=[lg(8),lg(5)];
+const tapStepScale=6*yieldScale;
 const baseTap=(s,l)=>1+tapStepScale*(P.baseTapStep*l+(P.oldTapStep-P.baseTapStep)*Math.min(l,s.pacing.moment0));
 function engraveMultiplier(s,k,l=el(s,k)){
  const old=k==="reward"?P.oldEngravingRewardScale:P.oldEngravingScale;
@@ -75,7 +73,7 @@ function engraveMultiplier(s,k,l=el(s,k)){
 }
 function sourceOutput(s,k,l){if(!l)return Z;const beta=.00045/(1+.12*Math.sqrt(eff(el(s,"transcend"))));const W=(18+12*Math.exp(-(l-1)/80))*(1+.12*Math.log2(1+Math.floor(k/30)))*Math.exp(beta*(l-1))*sourcePenalty(l)/sourcePenalty(legacySource(s,k));const regular=logScale+(k===0?earlyProductionLog(l):0)+add(prefix[l]-lg(W),k>0?-lg(12):Z)-phase[l]*lg(2);
  const burst=priceUnits[priceIndex(k)][Math.min(15,l)]-lg(k===0?10:140)+Math.max(0,l-15)*lg(1.009);
- return productionBonus[priceIndex(k)]+base(k)+add(regular+lg(2),l>1?burst:Z)+lg(factor(s)*engraveMultiplier(s,"source"))}
+ return base(k)+add(regular+lg(2),l>1?burst:Z)+lg(factor(s)*engraveMultiplier(s,"source"))}
 function production(s){
  let total=Z;
  for(const x of s.sources)if(x.rank>=0)total=add(total,sourceOutput(s,x.rank,x.level));
@@ -158,8 +156,10 @@ function automate(s){
  const saving=on("source")&&s.sourceUnlocked&&s.front<29;
  if(saving){
   // Before grade 30, save for a source first; spend the remainder on moments.
-  const bought=s.settings.priority.source==="grade"?advanceSourceGrade(s):buyAll(s,"source","cheap").count;
-  if(on("moment")&&bought)buyAll(s,"moment",s.settings.priority.moment);
+  const bought=advanceSourceGrade(s);
+  const reserveForNext=s.settings.priority.source==="cheap"&&s.front>=0&&s.front<29&&
+   s.sources[s.front].level>=sourceRevealLevel;
+  if(on("moment")&&bought&&!reserveForNext)buyAll(s,"moment",s.settings.priority.moment);
  }else{
   const order=s.alternate?["source","moment"]:["moment","source"];
   s.alternate=!s.alternate;

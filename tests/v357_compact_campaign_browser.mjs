@@ -76,7 +76,7 @@ try {
   await page.goto(base+"?compact=1&dev=1");
   await page.waitForFunction(()=>window.KOTOWARI_DEBUG?.state()?.compactEconomy);
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","moment"));
-  assert.equal(await page.locator("#buildLabel").textContent(),"3.82");
+  assert.equal(await page.locator("#buildLabel").textContent(),"3.83");
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("organizer","boost"));
   assert.match(await page.locator("[data-boost-remaining]").textContent(),/7日/);
   await page.locator('[data-boost-set="2"]').click();
@@ -248,6 +248,14 @@ try {
   assert.equal(await page.locator("[data-compact-card]").count(),1);
   await checkQuotes("source");
   await checkChrome(page,"source "+width);
+  const nextSourceProgress=page.locator("[data-next-source]");
+  assert.ok(await nextSourceProgress.isVisible(),"affordable first source appears in the progress summary");
+  assert.equal(await nextSourceProgress.locator("progress").evaluate(el=>el.value),100);
+  assert.ok(await nextSourceProgress.evaluate(el=>{
+   const rect=el.getBoundingClientRect();
+   return rect.left>=0&&rect.right<=innerWidth&&el.scrollWidth<=el.clientWidth+1;
+  }),"source progress fits mobile width");
+
   await page.locator("[data-compact-buy]").first().click();
   await page.waitForFunction(()=>!document.querySelector("#compactSourceIncome").hidden);
   assert.ok(await page.locator("#compactIncome").isHidden(),"stage change closes DPS");
