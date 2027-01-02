@@ -76,7 +76,7 @@ try {
   await page.goto(base+"?compact=1&dev=1");
   await page.waitForFunction(()=>window.KOTOWARI_DEBUG?.state()?.compactEconomy);
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","moment"));
-  assert.equal(await page.locator("#buildLabel").textContent(),"3.80");
+  assert.equal(await page.locator("#buildLabel").textContent(),"3.81");
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("organizer","boost"));
   assert.match(await page.locator("[data-boost-remaining]").textContent(),/7日/);
   await page.locator('[data-boost-set="2"]').click();
@@ -445,6 +445,22 @@ try {
  await short.touchscreen.tap(layout.point.x,layout.point.y);
  await short.waitForFunction(()=>document.body.dataset.uiStage==="time",null,{timeout:5000});
  assert.equal(await short.evaluate(()=>window.KOTOWARI_DEBUG.state().time.unlocked),true);
+ await short.goto(base+"numbers.mjs");
+ await short.evaluate(async()=>{
+   const G=await import("./game.mjs"),S=await import("./save.mjs");
+   const s=G.createState(Date.now(),"normal",true);
+   s.intro.complete=true;s.intro.touches=8;G.addOrbs(s,"30000000");
+   if(G.buyCompact(s,"source","source:0","MAX").count!==14)throw Error("Lv14 fixture");
+   localStorage.setItem(S.KEYS.compact,S.encode(s,"source14"));
+ });
+ await short.goto(base+"?compact=1&dev=1");
+ await short.waitForFunction(()=>window.KOTOWARI_DEBUG?.state()?.compactEconomy);
+ await short.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","sources"));
+ const nextSource=short.locator('[data-compact-card="source:1"]');
+ assert.notEqual(await nextSource.locator('[data-c-name]').textContent(),"？？？");
+ assert.ok(await nextSource.locator('button').isDisabled());
+ assert.notEqual(await nextSource.locator('[data-c-cost]').textContent(),"？？？");
+ await checkChrome(short,"source14");
  await phone.close();
  console.log("PASS compact campaign browser: mobile cards, purchase, automation, stages, persistence and isolation");
 }finally{await browser?.close();server?.kill();}

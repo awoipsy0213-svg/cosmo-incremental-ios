@@ -99,14 +99,16 @@ export function patchCompactCards(root,s,kind,blocked=false,_force=false,decoded
  let ready=0;
  for(const row of cards){
   const node=byKey.get(C.key(row));if(!node)continue;
-  const visible=!row.fresh||row.ready&&C.quote(c,row,"1").count>0;
+  const nextGrade=kind==="source"&&row.fresh&&!row.breakthrough&&row.rank>0;
+  const unlockedByLevel=nextGrade&&c.sources[row.rank-1].level>=C.sourceRevealLevel;
+  const visible=!row.fresh||row.ready&&(unlockedByLevel||C.quote(c,row,"1").count>0);
   const q=visible?C.quote(c,row,row.fresh&&row.breakthrough?"1":s.purchaseMode):{count:0};
   const done=row.level===row.max,feature=kind==="engraving"&&C.E[row.i][3]==="feature";
   const name=visible?compactCardName(kind,row):"？？？";
   const lv=visible?"Lv."+nf(row.level)+"/"+(kind==="source"?"10,000":feature?"1":"∞"):"？？？";
   const effect=visible?C.effectPreview(c,row,q.count):{current:"？？？",delta:"？？？"};
   const next=done||feature?null:kind==="source"?(row.fresh&&row.breakthrough?1:C.marks.find(v=>v>row.level)):Math.min(row.max,row.level+10-row.level%10);
-  const meta=visible?(next==null?"—":"次 "+nf(next)):"？？？";
+  const meta=visible?(next==null?"—":"次 "+nf(next)):nextGrade?"前Lv"+C.sourceRevealLevel:"？？？";
   // Keep the progress strip inside the existing card. Never reveal a hidden target.
   const start=kind==="source"?(C.marks.filter(v=>v<=row.level).at(-1)??0):row.level-row.level%10;
   const percent=done?100:next>start?100*(row.level-start)/(next-start):0;
@@ -114,7 +116,7 @@ export function patchCompactCards(root,s,kind,blocked=false,_force=false,decoded
   if(node.style.getPropertyValue("--level-progress")!==progress)node.style.setProperty("--level-progress",progress);
   node.classList.toggle("compact-campaign-locked",!visible);
   set(node,"[data-c-name]",name);set(node,"[data-c-role]",visible?roleLabel(kind,row):"");set(node,"[data-c-level]",lv);set(node,"[data-c-effect]",effect.current);set(node,"[data-c-delta]",effect.delta);set(node,"[data-c-meta]",meta);
-  const detail=visible?name+" "+lv+" "+(kind==="source"?"次の節目":feature?"":"次の購入境界")+" "+meta+" / "+description(kind,row)+" / "+effect.current+" → 増分 "+effect.delta:"次の解放";
+  const detail=visible?name+" "+lv+" "+(kind==="source"?"次の節目":feature?"":"次の購入境界")+" "+meta+" / "+description(kind,row)+" / "+effect.current+" → 増分 "+effect.delta:nextGrade?"前の源Lv"+C.sourceRevealLevel+"または初回費用到達で表示":"次の解放";
   if(node.title!==detail)node.title=detail;
   const treeNode=kind==="engraving"?root.querySelector('[data-engraving-jump="'+row.i+'"]'):null;
   if(treeNode){
@@ -137,7 +139,7 @@ export function patchCompactCards(root,s,kind,blocked=false,_force=false,decoded
   const countLabel=!visible?"？？？":done?"—":"×"+nf(q.count);
   set(node,"[data-c-count]",countLabel);
   const priceDetail=!visible?"？？？":done?"上限到達":q.count?"購入 "+nf(q.count)+"Lv・合計費用 "+costLabel:"購入可能 0Lv・次の1Lvの費用 "+costLabel;
-  const label=visible?detail+" / "+(row.fresh&&row.breakthrough?"限界突破 / ":"")+priceDetail:"？？？。未解放";
+  const label=visible?detail+" / "+(row.fresh&&row.breakthrough?"限界突破 / ":"")+priceDetail:"？？？。未解放。"+detail;
   if(priceNode.title!==priceDetail)priceNode.title=priceDetail;
   if(b.title!==label)b.title=label;
   const long=String(costLabel).replace(/存在|かけら|オーブ/g,"").length>11,wideCount=countLabel.length>11;

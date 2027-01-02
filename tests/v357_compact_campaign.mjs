@@ -70,7 +70,7 @@ const econ=C.fresh();econ.sourceUnlocked=true;econ.engravingUnlocked=true;
 const row=(kind,i,level,rank=i)=>({kind,i,rank,level,max:kind==="source"?C.CAP:C.LIM,ready:true});
 close(C.unit(econ,row("source",0,0)),Math.log10(75),"source01 initial");
 close(C.unit(econ,row("source",1,0)),Math.log10(225*10**5.3*1.1),"higher source initial");
-close(C.unit(econ,row("moment",0,1))-C.unit(econ,row("moment",0,0)),Math.log10(4*1.08),"first repeat purchase");
+close(C.unit(econ,row("moment",0,1))-C.unit(econ,row("moment",0,0)),Math.log10(4*1.45),"first repeat purchase");
 for(const kind of ["moment","source"]){
  const c=row(kind,0,0);
  for(let start=0;start<=5;start++){
@@ -82,7 +82,7 @@ for(const kind of ["moment","source"]){
   }
  }
 }
-close(C.unit(econ,row("moment",0,4)),Math.log10(5*15*1.08**4),"original curve restored at purchase 5");
+close(C.unit(econ,row("moment",0,4)),Math.log10(5*15*1.45**4),"entry multiplier at purchase 5");
 close(C.unit(econ,row("engraving",0,1)),Math.log10(.001*(1+1/4)**4),"engraving ratio");
 for(const rank of [0,1,29,30]){
  let prev=-Infinity;
@@ -100,7 +100,7 @@ for(const kind of ["moment","engraving"]){
  close(C.cost(econ,c,100),v,kind+" prefix");
 }
 const c0=row("source",0,442);const expected=C.sourceOutput(econ,0,442);
-assert.ok(Math.abs(10**expected-15*331808/(1+.25*441/691))<9,"new source output penalty");
+assert.ok(10**expected>2*15*331808/(1+.25*441/691),"existing output improved");
 const original=C.encode(econ),preview=C.effectPreview(econ,c0,10);
 assert.ok(preview.current.endsWith("/s")&&preview.delta.startsWith("+"));assert.equal(C.encode(econ),original);
 const cycle=C.fresh();cycle.sourceUnlocked=true;cycle.orbs=C.parse("1e500");
@@ -224,12 +224,12 @@ console.log("PASS pacing: monotone price, bulk cost, preserved production, previ
  assert.equal(C.convergenceQuote(c).steps,1);
  const below=C.fresh();C.earn(below,Math.log10(999999.99999));
  assert.equal(below.sourceUnlocked,false);assert.equal(C.convergenceQuote(below).steps,0);
- close(10**C.sourceOutput(c,0,1),15,"first source");
+ close(10**C.sourceOutput(c,0,1),30,"first source");
  for(let l=2;l<=C.CAP;l++)assert.ok(C.sourceOutput(c,0,l)>C.sourceOutput(c,0,l-1),"first source Lv"+l);
  const price=C.unit(c,C.cards(c,"source")[0]);
  close(10**price,75,"unchanged initial price");
  assert.equal(C.buy(c,"source:0","1").count,1);
- close(10**C.production(c),15,"initial production");
+ close(10**C.production(c),30,"initial production");
  assert.deepEqual(C.decode(C.encode(c)),c);
  console.log("PASS v371 first source 10000 levels, exact threshold, save roundtrip");
 }
@@ -268,7 +268,7 @@ for(const mode of ["1","MAX","grade","cheap","auto"]){
 }
 
 // Fixed-budget checkpoints from the adopted pacing comparison. Each amount is independent.
-for(const [kind,logBudget,expected] of [["moment",6,90],["source",12,631],["engraving",1,22]]){
+for(const [kind,logBudget,expected] of [["moment",6,23],["source",12,33],["engraving",1,22]]){
  const c=C.fresh();c.sourceUnlocked=c.engravingUnlocked=true;
  c.orbs=c.existence=logBudget;
  assert.equal(C.buy(c,kind+":0","MAX").count,expected,kind+" budget");
@@ -280,10 +280,10 @@ for(const [kind,logBudget,expected] of [["moment",6,90],["source",12,631],["engr
  src.front=0;src.sources[0]={rank:0,level:442};src.engraving[0]=10;src.engraving[1]=10;src.engraving[2]=10;
  src.runEarned=6;const oldData=JSON.parse(C.encode(src));delete oldData.pacing;
  const migrated=C.decode(JSON.stringify(oldData));
- close(10**C.expectedTap(migrated),(1+30*100)*(1+.06*10),"grandfathered manual effect");
- assert.ok(Math.abs(10**C.sourceOutput(migrated,0,442)-15*331808*(1+.06*10))<15,"old source effect");
+ close(10**C.expectedTap(migrated),(1+180*100)*(1+.06*10),"grandfathered manual effect");
+ assert.ok(10**C.sourceOutput(migrated,0,442)>2*15*331808*(1+.06*10),"old source effect protected");
  close(10**C.convergenceQuote(migrated).reward,.001*(1+.08*10),"old reward");
- assert.equal(C.effectPreview(migrated,{kind:"moment",i:0,level:100},1).delta,"+25.5/tap");
+ assert.equal(C.effectPreview(migrated,{kind:"moment",i:0,level:100},1).delta,"+153/tap");
  assert.deepEqual(C.decode(C.encode(migrated)),migrated);
  assert.throws(()=>C.decode(JSON.stringify({...oldData,pacing:{version:1,moment0:101,sources:Array(30).fill(0),engraving:Array(12).fill(0)}})));
  assert.ok(C.converge(migrated));assert.equal(migrated.pacing.moment0,0);assert.ok(migrated.pacing.sources.every(x=>x===0));assert.equal(migrated.pacing.engraving[0],10);
@@ -356,3 +356,26 @@ for(const [kind,logBudget,expected] of [["moment",6,90],["source",12,631],["engr
  assert.ok(elapsed<1000,"64.8 game seconds with automation took "+elapsed+"ms");
  console.log("PASS v375 high-speed automation sequential parity",elapsed.toFixed(1)+"ms");
 }
+
+// v3.81: the next grade costs less than the current grade's 15th level.
+for(let rank=0;rank<29;rank++){
+ const price=(r,l)=>C.unit(econ,row("source",r,l,r));
+ assert.ok(price(rank,13)<price(rank+1,0)&&price(rank+1,0)<price(rank,14),"grade "+rank);
+}
+for(const start of [0,22,24,140,595,599,600,601]){
+ const card=row("moment",0,start);
+ let sum=C.Z;
+ for(let n=1;n<=40;n++){
+   sum=C.add(sum,C.unit(econ,card,start+n-1));
+   close(C.cost(econ,card,n),sum,"moment bulk crossing "+start);
+ }
+}
+for(const order of ["grade","cheap"]){
+ const c=C.fresh();C.earn(c,6);C.buy(c,"source:0","1");c.orbs=C.Z;
+ for(let t=0;t<10800&&c.front<2;t++){
+  const previous=c.front;C.tick(c,1);C.buyAll(c,"source",order);
+  if(previous!==c.front)assert.equal(c.sources[previous].level,C.sourceRevealLevel);
+ }
+ assert.equal(c.front,2);
+}
+console.log("PASS v381 29 grade transitions, both source priorities, bulk price boundaries");

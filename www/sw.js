@@ -1,7 +1,7 @@
 /* Versioned, scope-specific cache. Does not delete saves or another app's cache. */
 const VERSION = "3.50.0-time-residue";
-const UI_REVISION = "-engraving-v342-grade-v343-existence-v344-balance-v351-balance-v352-save-v353-unlock-v354-pwa-v3541-ux-v355-guide-hud-v3551-worlds-v356-comfort-v356-time-integrity-v3561-automation-compact-v3562-campaign-v357-obsidian-v358-density-pacing-shards-theme-v359-wallet-default-v360-polish-v361-auto-controls-v362-price-display-v363-orbital-ui-v364-mobile-deck-v365-compact-hud-v366-engraving-tree-v367-prism-v368-resonance-v369-auto-v370-aurora-v371-echo-v372-pacing-boost-v375-boost-longterm-v376-ui-upgrade-v376-affordance-v376-node-hit-v376-stage-boost-v377-yield-v378-yield-v379-layout-v380-logo-v380";
-const APP_RELEASE = "3.80";
+const UI_REVISION = "-engraving-v342-grade-v343-existence-v344-balance-v351-balance-v352-save-v353-unlock-v354-pwa-v3541-ux-v355-guide-hud-v3551-worlds-v356-comfort-v356-time-integrity-v3561-automation-compact-v3562-campaign-v357-obsidian-v358-density-pacing-shards-theme-v359-wallet-default-v360-polish-v361-auto-controls-v362-price-display-v363-orbital-ui-v364-mobile-deck-v365-compact-hud-v366-engraving-tree-v367-prism-v368-resonance-v369-auto-v370-aurora-v371-echo-v372-pacing-boost-v375-boost-longterm-v376-ui-upgrade-v376-affordance-v376-node-hit-v376-stage-boost-v377-yield-v378-yield-v379-layout-v380-logo-v380-source-v381";
+const APP_RELEASE = "3.81";
 const PREFIX = "kotowari-handoff:" + new URL(self.registration.scope).pathname + ":";
 const RELATIVE = [
   "index.html",
@@ -139,7 +139,7 @@ const CORE_FILES = [
 // for coherence with the checked-out Git tree, not as a trust signature.
 // Regenerate with scripts/pwa-integrity.mjs --write after changing core files.
 const CORE_HASHES = [
-  "43a578837d91fb5fa8d6fb3837879e8966e1ff5e",
+  "85d46ffa1af64607c6060134d2b749150e176b97",
   "fa06847001eeeb5e8d0a272eef073fb4a3516454",
   "ca7a7a642f7385b502be1608d03c1d56c048890c",
   "ab5d561ffe0c982877ef7f8840564bd7d7e73a2a",
@@ -185,13 +185,13 @@ const CORE_HASHES = [
   "d9941f8ef3570618aa72b25f018f7970a67b1141",
   "e51f4e5874223a0c1c77a53b908ac1596e000f93",
   "131fd5aba0e2780603372a9656624b7aa80d087b",
-  "c3101e7f9a27491721b067f7716a42d6d06a97b4",
+  "be039b60c18ea7a3a153d591af7818113c235450",
   "41088f501e9e509e578ec0cc3c543513c2b4dea4",
   "3d63361ff592e26f264e257a78ed3fddc556e643",
   "30f6626cc056810975070bea1a77569affca700c",
-  "94c13c100adb4406a3c93f82825f9989acd78ca9",
+  "99ad3717c6ecc5286bf477121fc4fcdc76d98a9f",
   "c4a64dcdb7ea31d088285b065e795283ba36415c",
-  "6c2c29e18e67c9208069f9aa5e5094a4c63a6e05"
+  "9cfee8d265252de3b204c08d952239178afe4047"
 ];
 const CORE_BLOBS=Object.fromEntries(CORE_FILES.map((path,i)=>[path,CORE_HASHES[i]]));
 // Separate cache namespaces even when a future maintainer regenerates the
