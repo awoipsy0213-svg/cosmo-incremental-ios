@@ -1,6 +1,6 @@
 /* Versioned, scope-specific cache. Does not delete saves or another app's cache. */
 const VERSION = "3.50.0-time-residue";
-const UI_REVISION = "-engraving-v342-grade-v343-existence-v344-balance-v351-balance-v352-save-v353-unlock-v354-pwa-v3541-ux-v355-guide-hud-v3551-worlds-v356-comfort-v356-time-integrity-v3561-automation-compact-v3562-campaign-v357-obsidian-v358-density-pacing-shards-theme-v359-wallet-default-v360-polish-v361-auto-controls-v362-price-display-v363-orbital-ui-v364-mobile-deck-v365-compact-hud-v366-engraving-tree-v367-prism-v368-resonance-v369-auto-v370-aurora-v371-echo-v372-pacing-boost-v375-boost-longterm-v376-ui-upgrade-v376-affordance-v376-node-hit-v376-stage-boost-v377-yield-v378-yield-v379-layout-v380";
+const UI_REVISION = "-engraving-v342-grade-v343-existence-v344-balance-v351-balance-v352-save-v353-unlock-v354-pwa-v3541-ux-v355-guide-hud-v3551-worlds-v356-comfort-v356-time-integrity-v3561-automation-compact-v3562-campaign-v357-obsidian-v358-density-pacing-shards-theme-v359-wallet-default-v360-polish-v361-auto-controls-v362-price-display-v363-orbital-ui-v364-mobile-deck-v365-compact-hud-v366-engraving-tree-v367-prism-v368-resonance-v369-auto-v370-aurora-v371-echo-v372-pacing-boost-v375-boost-longterm-v376-ui-upgrade-v376-affordance-v376-node-hit-v376-stage-boost-v377-yield-v378-yield-v379-layout-v380-logo-v380";
 const APP_RELEASE = "3.80";
 const PREFIX = "kotowari-handoff:" + new URL(self.registration.scope).pathname + ":";
 const RELATIVE = [
@@ -160,7 +160,7 @@ const CORE_HASHES = [
   "8cc8a30456d59ccd18b1cc0810e92dbf2979aedb",
   "9e75157f353024b230f0615595a7ea115b11645a",
   "2c85439b3080f06f2c7d122bb65cfabb64ab062d",
-  "58053605e5ed2675b214d95e80399470711cc4bd",
+  "82284e2e804f117e6280f701b84bb80ceaa25784",
   "ed0c5c3a0a5607332d5ea7a208052a419e149213",
   "8158a7a10b57ab2e5b4f8df9718baa2b88c96e6d",
   "13fc01c6f1cace5462f314f4d019425fdc636d55",

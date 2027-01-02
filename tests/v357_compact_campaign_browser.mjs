@@ -6,6 +6,41 @@ const publicRoot=process.env.KOTOWARI_SMOKE_BASE_URL||"";
 const base=publicRoot||"http://127.0.0.1:"+port+"/";
 const server=publicRoot?null:spawn("python3",["-m","http.server",port,"--bind","127.0.0.1"],{stdio:"ignore"});
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
+async function checkChrome(page,context){
+ const faults=await page.evaluate(async()=>{
+  await document.fonts.ready;
+  const errors=[],q=s=>document.querySelector(s),rect=n=>n.getBoundingClientRect();
+  const visible=n=>n&&n.getClientRects().length&&getComputedStyle(n).visibility!=="hidden";
+  const check=(n,key)=>{
+   if(!visible(n))return;
+   const r=rect(n);
+   if(r.left< -1||r.right>innerWidth+1||r.top< -1||r.bottom>innerHeight+1)errors.push(key+" viewport");
+   if(n.clientWidth&&n.scrollWidth>n.clientWidth+1)errors.push(key+" width "+n.scrollWidth+"/"+n.clientWidth);
+   if(n.clientHeight&&n.scrollHeight>n.clientHeight+1)errors.push(key+" height "+n.scrollHeight+"/"+n.clientHeight);
+   if(n.childElementCount===0&&n.textContent.trim()){
+    const range=document.createRange();range.selectNodeContents(n);
+    if(new Set([...range.getClientRects()].map(b=>Math.round(b.top))).size>1)errors.push(key+" wraps");
+   }
+  };
+  const separate=(a,b,key)=>{
+   if(!visible(a)||!visible(b))return;
+   const x=rect(a),y=rect(b);
+   if(Math.min(x.right,y.right)-Math.max(x.left,y.left)>1&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>1)errors.push(key+" overlap");
+  };
+  for(const sel of [".brand-mark",".brand-caption","#saveIndicator",".top-actions button",".common-info-copy small",".common-info-copy strong","#compactOrbBalance","#compactDpsToggle","#compactCombo strong","#boostQuickTime","#stageNav button[data-stage]","#purchaseCycle","#sheetHeading","#purchaseToolbar button"]){
+   for(const n of document.querySelectorAll(sel))check(n,sel);
+  }
+  for(const [a,b] of [[".brand-mark",".brand-caption"],[".brand",".top-actions"],[".app-top","#commonInfoBar"],["#saveIndicator",".top-actions button"],["#compactDpsToggle",".compact-orb-balance"],["#compactCombo",".compact-orb-balance"],[".boost-quick-symbol","#boostQuickTime"],["#childTabs","#purchaseToolbar"]])separate(q(a),q(b),a+" "+b);
+  for(const n of document.querySelectorAll(".common-info-item")){
+   separate(n.querySelector("small"),n.querySelector("strong"),"HUD label");
+   for(const icon of n.querySelectorAll(".shared-glyph,.compact-resource-glyph"))separate(icon,n.querySelector(".common-info-copy"),"HUD icon");
+  }
+  const mark=q(".brand-mark");
+  if(visible(mark)&&Math.abs(rect(mark).top+rect(mark).height/2-rect(q(".app-top")).top-rect(q(".app-top")).height/2)>1)errors.push("mark off center");
+  return errors;
+ });
+ assert.deepEqual(faults,[],context+" "+JSON.stringify(faults));
+}
 let browser;
 try {
  let ready=false;for(let i=0;i<50;i++){try{if((await fetch(base)).ok){ready=true;break}}catch{}await pause(200)}
@@ -95,6 +130,7 @@ try {
   assert.ok(await page.locator("#compactOrbHud").isVisible());
   assert.equal((await page.locator("[data-compact-card]").first().boundingBox()).height,50);
   assert.equal((await page.locator("[data-compact-buy]").first().boundingBox()).height,44);
+  await checkChrome(page,"light "+width);
   await page.evaluate(()=>window.KOTOWARI_DEBUG.save());
   await page.reload();await page.waitForFunction(()=>window.KOTOWARI_DEBUG?.state()?.compactEconomy);
   assert.equal(await page.evaluate(()=>getComputedStyle(document.body).colorScheme),"light");
@@ -105,6 +141,10 @@ try {
   assert.equal(await page.locator("#heroSigil").textContent(),"");
   assert.ok(await page.locator("#heroSigil").isHidden());
   assert.ok(await page.locator("#compactIncome").isHidden());
+  await checkChrome(page,"dark "+width);
+  await page.evaluate(()=>document.documentElement.style.setProperty("--safe-top","47px"));
+  await checkChrome(page,"inset "+width);
+  await page.evaluate(()=>document.documentElement.style.removeProperty("--safe-top"));
   const orbBox=await page.locator("#compactOrbBalance").boundingBox();
   await page.locator("#compactDpsToggle").click();
   assert.equal(await page.locator("#compactDpsToggle").getAttribute("aria-expanded"),"true");
@@ -189,6 +229,7 @@ try {
    [0,1,2,3,5,6,7,8,9,10,11].map(i=>"engraving:"+i),"cards follow the numbered unlock path");
   assert.equal(await page.locator("[data-tree-target]").getAttribute("data-compact-card"),"engraving:0");
   await checkQuotes("engraving");
+  await checkChrome(page,"engraving "+width);
   for(const card of await page.locator("[data-compact-card]").all()){
     const box=await card.boundingBox();assert.ok(box&&Math.abs(box.height-50)<=1,"50px fixed card "+width);
     const btn=await card.locator("button").boundingBox();assert.ok(btn&&btn.height>=44&&btn.width>=44,"44px touch target "+width);
@@ -206,6 +247,7 @@ try {
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","sources"));
   assert.equal(await page.locator("[data-compact-card]").count(),1);
   await checkQuotes("source");
+  await checkChrome(page,"source "+width);
   await page.locator("[data-compact-buy]").first().click();
   await page.waitForFunction(()=>!document.querySelector("#compactSourceIncome").hidden);
   assert.ok(await page.locator("#compactIncome").isHidden(),"stage change closes DPS");
@@ -377,6 +419,7 @@ try {
  await short.touchscreen.tap(layout.point.x, layout.point.y);
  await short.waitForFunction(before => document.querySelector("#compactOrbBalance").textContent !== before, initial);
  await short.locator("#compactCombo").waitFor({state:"visible",timeout:2000});
+ await checkChrome(short,"short phone");
  assert.ok(await short.evaluate(()=>document.querySelector(".compact-orb-balance").getBoundingClientRect().right<=document.querySelector("#compactCombo").getBoundingClientRect().left));
  await short.locator("#compactDpsToggle").tap();
  for(let i=1;i<10;i++)await short.touchscreen.tap(layout.point.x,layout.point.y);
