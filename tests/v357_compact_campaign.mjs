@@ -206,7 +206,7 @@ console.log("PASS pacing: monotone price, bulk cost, preserved production, previ
  for(const i of C.engravingOrder)c.engraving[i]=1;
  Object.assign(c.settings,{source:true,moment:true,converge:true,condition:"earned",target:8});
  const before=C.encode(c);
- assert.match(hint(c),/刹那をオフ/);
+ assert.match(hint(c),/残りで刹那/);
  assert.match(status(c),/100万/);
  assert.equal(C.encode(c),before);
  c.settings.moment=false;assert.match(hint(c),/源に集中/);
@@ -224,12 +224,12 @@ console.log("PASS pacing: monotone price, bulk cost, preserved production, previ
  assert.equal(C.convergenceQuote(c).steps,1);
  const below=C.fresh();C.earn(below,Math.log10(999999.99999));
  assert.equal(below.sourceUnlocked,false);assert.equal(C.convergenceQuote(below).steps,0);
- close(10**C.sourceOutput(c,0,1),30,"first source");
+ close(10**C.sourceOutput(c,0,1),240,"first source");
  for(let l=2;l<=C.CAP;l++)assert.ok(C.sourceOutput(c,0,l)>C.sourceOutput(c,0,l-1),"first source Lv"+l);
  const price=C.unit(c,C.cards(c,"source")[0]);
  close(10**price,75,"unchanged initial price");
  assert.equal(C.buy(c,"source:0","1").count,1);
- close(10**C.production(c),30,"initial production");
+ close(10**C.production(c),240,"initial production");
  assert.deepEqual(C.decode(C.encode(c)),c);
  console.log("PASS v371 first source 10000 levels, exact threshold, save roundtrip");
 }
@@ -280,10 +280,10 @@ for(const [kind,logBudget,expected] of [["moment",6,23],["source",12,33],["engra
  src.front=0;src.sources[0]={rank:0,level:442};src.engraving[0]=10;src.engraving[1]=10;src.engraving[2]=10;
  src.runEarned=6;const oldData=JSON.parse(C.encode(src));delete oldData.pacing;
  const migrated=C.decode(JSON.stringify(oldData));
- close(10**C.expectedTap(migrated),(1+180*100)*(1+.06*10),"grandfathered manual effect");
+ close(10**C.expectedTap(migrated),(1+1440*100)*(1+.06*10),"grandfathered manual effect");
  assert.ok(10**C.sourceOutput(migrated,0,442)>2*15*331808*(1+.06*10),"old source effect protected");
  close(10**C.convergenceQuote(migrated).reward,.001*(1+.08*10),"old reward");
- assert.equal(C.effectPreview(migrated,{kind:"moment",i:0,level:100},1).delta,"+153/tap");
+ assert.equal(C.effectPreview(migrated,{kind:"moment",i:0,level:100},1).delta,"+1,224/tap");
  assert.deepEqual(C.decode(C.encode(migrated)),migrated);
  assert.throws(()=>C.decode(JSON.stringify({...oldData,pacing:{version:1,moment0:101,sources:Array(30).fill(0),engraving:Array(12).fill(0)}})));
  assert.ok(C.converge(migrated));assert.equal(migrated.pacing.moment0,0);assert.ok(migrated.pacing.sources.every(x=>x===0));assert.equal(migrated.pacing.engraving[0],10);
@@ -357,7 +357,7 @@ for(const [kind,logBudget,expected] of [["moment",6,23],["source",12,33],["engra
  console.log("PASS v375 high-speed automation sequential parity",elapsed.toFixed(1)+"ms");
 }
 
-// v3.81: the next grade costs less than the current grade's 15th level.
+// v3.82: the next grade costs less than the current grade's 15th level.
 for(let rank=0;rank<29;rank++){
  const price=(r,l)=>C.unit(econ,row("source",r,l,r));
  assert.ok(price(rank,13)<price(rank+1,0)&&price(rank+1,0)<price(rank,14),"grade "+rank);
@@ -379,3 +379,18 @@ for(const order of ["grade","cheap"]){
  assert.equal(c.front,2);
 }
 console.log("PASS v381 29 grade transitions, both source priorities, bulk price boundaries");
+
+// v3.82: source investment must not be starved by simultaneous moment purchases.
+for(const priority of ["grade","cheap"]){
+ const c=C.fresh();c.engravingUnlocked=true;c.convergenceCount=1;
+ c.engraving[C.eid.sourceAuto]=c.engraving[C.eid.momentAuto]=1;
+ Object.assign(c.settings,{source:true,moment:true});c.settings.priority.source=priority;
+ C.earn(c,6);C.buy(c,"source:0","1");c.orbs=C.Z;
+ for(let i=0;i<180&&c.front<1;i++)C.tick(c,1);
+ assert.ok(c.front>=1,"source 02 within three minutes "+priority);
+ assert.ok(c.moment.some(Boolean),"moment upgrades still purchased");
+ if(priority==="grade")assert.equal(c.sources[0].level,14);
+ c.settings.master=false;const before=JSON.stringify(c.sources);C.tick(c,1);
+ assert.equal(JSON.stringify(c.sources),before);
+}
+console.log("PASS v382 simultaneous purchase and master pause");
