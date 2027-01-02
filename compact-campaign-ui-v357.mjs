@@ -158,6 +158,10 @@ export function compactPurchaseHint(c){
  if(!autoOwned(c,"moment")||!autoOwned(c,"source"))return "";
  if(!c.settings.master)return "一時停止中・個別設定は保持されます";
  if(!c.settings.source)return "放置で源を育てるには、源の自動購入をオン";
+ if(c.sourceUnlocked&&c.front<29){
+  const focus=c.settings.priority.source==="grade"?"源に集中・Lv14で次の源へ":"源に集中・安い順";
+  return c.settings.moment?focus+"。残りで刹那を強化":focus;
+ }
  if(!c.settings.moment)return "源に集中・タップ併用時は刹那もオンに";
  return "放置時は刹那をオフにすると源に集中できます";
 }

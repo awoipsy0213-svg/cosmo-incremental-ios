@@ -64,7 +64,9 @@ const factor=s=>Math.sqrt(1+2*(s.lifetime===Z?0:add(0,s.lifetime)*Math.LN10));
 const earlyProductionLog=l=>lg(2)*Math.min(1,Math.max(0,(400-l)/250));
 const sourcePenalty=l=>1+P.sourceOutputPenalty*Math.max(0,l-1)/(Math.max(0,l-1)+P.sourceOutputKnee);
 const legacySource=(s,k)=>s.sources[k%30].rank===k?s.pacing.sources[k%30]:0;
-const tapStepScale=6*yieldScale;
+// v3.82: independent from price curves. Linked taps already use the scaled production.
+const tapStepScale=8*6*yieldScale;
+const productionBonus=[lg(8),lg(5)];
 const baseTap=(s,l)=>1+tapStepScale*(P.baseTapStep*l+(P.oldTapStep-P.baseTapStep)*Math.min(l,s.pacing.moment0));
 function engraveMultiplier(s,k,l=el(s,k)){
  const old=k==="reward"?P.oldEngravingRewardScale:P.oldEngravingScale;
@@ -73,7 +75,7 @@ function engraveMultiplier(s,k,l=el(s,k)){
 }
 function sourceOutput(s,k,l){if(!l)return Z;const beta=.00045/(1+.12*Math.sqrt(eff(el(s,"transcend"))));const W=(18+12*Math.exp(-(l-1)/80))*(1+.12*Math.log2(1+Math.floor(k/30)))*Math.exp(beta*(l-1))*sourcePenalty(l)/sourcePenalty(legacySource(s,k));const regular=logScale+(k===0?earlyProductionLog(l):0)+add(prefix[l]-lg(W),k>0?-lg(12):Z)-phase[l]*lg(2);
  const burst=priceUnits[priceIndex(k)][Math.min(15,l)]-lg(k===0?10:140)+Math.max(0,l-15)*lg(1.009);
- return base(k)+add(regular+lg(2),l>1?burst:Z)+lg(factor(s)*engraveMultiplier(s,"source"))}
+ return productionBonus[priceIndex(k)]+base(k)+add(regular+lg(2),l>1?burst:Z)+lg(factor(s)*engraveMultiplier(s,"source"))}
 function production(s){
  let total=Z;
  for(const x of s.sources)if(x.rank>=0)total=add(total,sourceOutput(s,x.rank,x.level));
@@ -132,7 +134,39 @@ function convergenceQuote(s){
  return {steps:n,reward:lg(.001*n*engraveMultiplier(s,"reward"))};
 }
 function converge(s){const q=convergenceQuote(s);if(!q.steps)return false;record(s,"convergence",q);record(s,"spent",s.orbs);s.existence=add(s.existence,q.reward);s.lifetime=add(s.lifetime,q.reward);s.engravingUnlocked=true;s.convergenceCount=Math.min(LIM,s.convergenceCount+1);s.orbs=s.runEarned=Z;s.moment.fill(0);s.pacing.moment0=0;s.pacing.sources.fill(0);s.sources=Array.from({length:30},()=>({rank:-1,level:0}));s.front=-1;const start=Math.floor(Math.sqrt(eff(el(s,"inherit"))));s.moment[0]=start;if(start&&s.sourceUnlocked){s.front=0;s.sources[0]={rank:0,level:Math.min(CAP,start)}}s.combo=s.taps=s.runAge=s.autoAge=s.autoCredit=0;s.lastManualAge=99;return true}
-function automate(s){if(!s.settings.master)return;const order=s.alternate?["source","moment"]:["moment","source"];s.alternate=!s.alternate;for(const k of order)if(s.settings[k]&&own(s,k==="source"?"sourceAuto":"momentAuto"))buyAll(s,k,s.settings.priority[k]);if(s.settings.engraving&&own(s,"engravingAuto"))buyAll(s,"engraving",s.settings.priority.engraving)}
+function advanceSourceGrade(s){
+ // Do not dilute the next unlock by recycling the entire wallet into older grades.
+ let count=0;
+ while(s.front<29){
+  const next=nextSource(s);
+  if(!next)break;
+  let target=next;
+  if(!covers(s.orbs,unit(s,next))){
+   if(s.front<0||s.sources[s.front].level>=sourceRevealLevel)break;
+   target={kind:"source",rank:s.front,i:s.front,level:s.sources[s.front].level,max:CAP,ready:true};
+  }
+  const q=quote(s,target,"MAX",sourceRevealLevel-target.level);
+  if(!q.count)break;
+  debit(s,"source",q.cost);apply(s,target,q.count);count+=q.count;
+  if(!target.fresh)break;
+ }
+ return count;
+}
+function automate(s){
+ if(!s.settings.master)return;
+ const on=k=>s.settings[k]&&own(s,k+"Auto");
+ const saving=on("source")&&s.sourceUnlocked&&s.front<29;
+ if(saving){
+  // Before grade 30, save for a source first; spend the remainder on moments.
+  const bought=s.settings.priority.source==="grade"?advanceSourceGrade(s):buyAll(s,"source","cheap").count;
+  if(on("moment")&&bought)buyAll(s,"moment",s.settings.priority.moment);
+ }else{
+  const order=s.alternate?["source","moment"]:["moment","source"];
+  s.alternate=!s.alternate;
+  for(const k of order)if(on(k))buyAll(s,k,s.settings.priority[k]);
+ }
+ if(on("engraving"))buyAll(s,"engraving",s.settings.priority.engraving)
+}
 // Production and auto purchases use game seconds; auto-convergence uses
 // online wall seconds. One convergence check per host advancement.
 function tick(s,t,{sourceFactor=1,wallSeconds=t,skipConvergence=false}={}){
