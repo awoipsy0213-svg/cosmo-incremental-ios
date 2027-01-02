@@ -14,7 +14,7 @@ async function checkChrome(page,context){
   const check=(n,key)=>{
    if(!visible(n))return;
    const r=rect(n);
-   if(r.left< -1||r.right>innerWidth+1||r.top< -1||r.bottom>innerHeight+1)errors.push(key+" viewport");
+   if(r.left< -1||r.right>innerWidth+1||r.top< -1||r.bottom>innerHeight+1)errors.push(key+" viewport "+[r.left,r.top,r.right,r.bottom,innerWidth,innerHeight].join(","));
    if(n.clientWidth&&n.scrollWidth>n.clientWidth+1)errors.push(key+" width "+n.scrollWidth+"/"+n.clientWidth);
    if(n.clientHeight&&n.scrollHeight>n.clientHeight+1)errors.push(key+" height "+n.scrollHeight+"/"+n.clientHeight);
    if(n.childElementCount===0&&n.textContent.trim()){

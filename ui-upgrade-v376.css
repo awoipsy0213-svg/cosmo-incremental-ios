@@ -788,3 +788,13 @@ body.compact-campaign #appRoot #stageNav button[data-stage]::before{
   body.compact-campaign #appRoot #commonInfoBar .common-info-item{padding-left:4px;gap:4px}
   body.compact-campaign #appRoot #stageNav .locked-stage-tab small{letter-spacing:0}
 }
+
+/* Keep pressed and selected tabs inside the navigation rail on short phones. */
+body.compact-campaign #appRoot #stageNav{
+  box-sizing:border-box;align-items:center;
+  padding-block:3px calc(3px + var(--safe-bottom));
+}
+body.compact-campaign #appRoot #stageNav > button{
+  box-sizing:border-box;height:48px;min-height:48px;max-height:48px;
+  margin-block:0;transform:none!important;
+}
