@@ -76,7 +76,7 @@ try {
   await page.goto(base+"?compact=1&dev=1");
   await page.waitForFunction(()=>window.KOTOWARI_DEBUG?.state()?.compactEconomy);
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("existence","moment"));
-  assert.equal(await page.locator("#buildLabel").textContent(),"3.83");
+  assert.equal(await page.locator("#buildLabel").textContent(),"3.84");
   await page.evaluate(()=>window.KOTOWARI_DEBUG.open("organizer","boost"));
   assert.match(await page.locator("[data-boost-remaining]").textContent(),/7日/);
   await page.locator('[data-boost-set="2"]').click();
@@ -248,6 +248,43 @@ try {
   assert.equal(await page.locator("[data-compact-card]").count(),1);
   await checkQuotes("source");
   await checkChrome(page,"source "+width);
+  // The source wait explanation must follow the actual purchase state at a narrow width.
+  await page.evaluate(async()=>{
+    const U=await import("./compact-campaign-ui-v357.mjs");
+    const {C}=await import("./compact-campaign-v357.mjs");
+    const c=C.fresh();
+    c.sourceUnlocked=true;c.front=0;c.sources[0]={rank:0,level:13};
+    c.engraving[C.eid.sourceAuto]=1;c.engravingUnlocked=true;c.settings.source=true;
+    const panel=document.createElement("div");
+    document.body.append(panel);
+    const view={purchaseMode:"1",settings:{notation:"auto"}};
+    const render=(blocked=false)=>U.patchCompactCards(panel,view,"source",blocked,false,c);
+    const note=()=>panel.querySelector("[data-next-note]").textContent;
+    const label=()=>panel.querySelector("[data-next-reason]").textContent;
+    const prices=()=>panel.querySelector("[data-next-amounts]");
+    const result=[];
+    try{
+     render();result.push([prices().hidden,label(),note()]);
+     c.sources[0].level=14;render();result.push([prices().hidden,label(),note()]);
+     c.orbs=C.unit(c,C.cards(c,"source").find(x=>x.fresh));render();result.push([label(),note()]);
+     c.orbs=C.Z;c.settings.master=false;render();result.push([label(),note()]);
+     c.settings.master=true;c.settings.source=false;render();result.push(note());
+     render(true);result.push(note());
+    }finally{panel.remove()}
+    window.__sourceWaitCases=result;
+  });
+  const wait=await page.evaluate(()=>window.__sourceWaitCases);
+  assert.equal(wait[0][0],true);
+  assert.match(wait[0][1],/Lv\.13 \/ 14/);
+  assert.match(wait[0][2],/最新の源を優先/);
+  assert.equal(wait[1][0],false);
+  assert.match(wait[1][1],/あと.+オーブ/);
+  assert.match(wait[1][2],/次の源に備えて待機/);
+  assert.deepEqual(wait[2],["購入可能","自動購入の実行待ち"]);
+  assert.match(wait[3][1],/一時停止/);
+  assert.match(wait[4],/オフ/);
+  assert.match(wait[5],/操作は現在停止/);
+
   const nextSourceProgress=page.locator("[data-next-source]");
   assert.ok(await nextSourceProgress.isVisible(),"affordable first source appears in the progress summary");
   assert.equal(await nextSourceProgress.locator("progress").evaluate(el=>el.value),100);

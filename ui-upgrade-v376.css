@@ -846,3 +846,5 @@ body.compact-campaign #appRoot #stageNav > button{
 .next-source-progress small { color: #ded9f8; }
 
 body.compact-campaign #appRoot #compactOrbBalance { line-height: 1.3; }
+
+.next-source-progress [hidden] { display: none; }

@@ -78,25 +78,46 @@ function jumpToEngraving(root,event){
  root.querySelector("[data-tree-target]")?.removeAttribute("data-tree-target");
  card.setAttribute("data-tree-target","");
 }
-function patchNextSourceProgress(list,c,cards,notation){
+function patchNextSourceProgress(list,c,cards,notation,blocked){
  const next=cards.find(row=>row.fresh&&!row.breakthrough&&row.ready);
  const affordable=next&&C.quote(c,next,"1").count>0;
- const revealed=next&&next.rank>0&&c.sources[next.rank-1].level>=C.sourceRevealLevel;
+ const previous=next&&next.rank>0?c.sources[next.rank-1]:null;
+ const revealed=previous&&previous.level>=C.sourceRevealLevel;
+ const showPrice=Boolean(affordable||revealed);
  const progress=list.querySelector("[data-next-source]");
- progress.hidden=!affordable&&!revealed;
+ progress.hidden=!showPrice&&!previous;
  if(progress.hidden)return;
- const price=C.unit(c,next);
- const meter=progress.querySelector("progress");
- meter.value=affordable?100:Math.min(99,Math.floor(100*10**(c.orbs-price)));
  const update=(selector,value)=>{
   const node=progress.querySelector(selector);
   if(node.textContent!==value)node.textContent=value;
  };
- update("[data-next-name]",compactCardName("source",next));
- update("[data-next-wallet]",formatOrbAmount(fromLog(c.orbs),"floor",notation));
- update("[data-next-cost]",compactOrbCost(fromLog(price),notation));
- const saving=c.settings.master&&c.settings.source&&C.own(c,"sourceAuto");
- update("[data-next-note]",affordable?"購入できます":saving?"自動購入は次の源を優先します":"手動購入で所持オーブが減ると進捗も戻ります");
+ const meter=progress.querySelector("progress");
+ meter.hidden=!showPrice;
+ progress.querySelector("[data-next-amounts]").hidden=!showPrice;
+ update("[data-next-name]",showPrice?compactCardName("source",next):"次の源");
+ const owned=C.own(c,"sourceAuto");
+ const automatic=owned&&c.settings.master&&c.settings.source;
+ let status;
+ if(blocked)status="購入操作は現在停止しています";
+ else if(!owned)status="源の自動購入は未解放";
+ else if(!c.settings.master)status="自動化を一時停止中";
+ else if(!c.settings.source)status="源の自動購入はオフ";
+ else if(affordable)status="自動購入の実行待ち";
+ else if(revealed)status="自動購入は次の源に備えて待機中";
+ else status="自動購入は最新の源を優先中";
+ let reason;
+ if(showPrice){
+  const price=C.unit(c,next);
+  meter.value=affordable?100:Math.min(99,Math.floor(100*10**(c.orbs-price)));
+  update("[data-next-wallet]",formatOrbAmount(fromLog(c.orbs),"floor",notation));
+  update("[data-next-cost]",compactOrbCost(fromLog(price),notation));
+  reason=affordable?"購入可能":"購入まで あと"+compactOrbCost(fromLog(C.sub(price,c.orbs)),notation)+"オーブ";
+ }else{
+  reason="最新の源 Lv."+nf(previous.level)+" / "+C.sourceRevealLevel+"で次の源を表示";
+ }
+ update("[data-next-reason]",reason);
+ update("[data-next-note]",status);
+ progress.querySelector("[data-next-manual]").hidden=blocked||!automatic||!revealed||affordable;
 }
 export function patchCompactCards(root,s,kind,blocked=false,_force=false,decoded=null){
  const c=decoded??unpack(s),cards=rows(c,kind),signature=kind+":"+cards.map(row=>C.key(row)+":"+(row.fresh?1:0)).join(",");
@@ -109,7 +130,7 @@ export function patchCompactCards(root,s,kind,blocked=false,_force=false,decoded
     cards.map(x=>markup(x,kind)).join(""))+
     (!cards.length?'<div class="automation-empty">'+(kind==="engraving"?"初回収束で解放":"未解放")+'</div>':"")+'</div>';
   if(kind==="source"){
-   root.insertAdjacentHTML("afterbegin",'<section class="next-source-progress" data-next-source aria-label="次の源の購入進捗" hidden><strong data-next-name></strong><div class="next-source-amounts"><span>所持 <b data-next-wallet></b></span><span>初価 <b data-next-cost></b></span></div><progress max="100" aria-label="次の源の購入進捗"></progress><small data-next-note></small></section>');
+   root.insertAdjacentHTML("afterbegin",'<section class="next-source-progress" data-next-source aria-label="次の源の購入進捗" hidden><strong data-next-name></strong><div class="next-source-amounts" data-next-amounts><span>所持 <b data-next-wallet></b></span><span>初価 <b data-next-cost></b></span></div><progress max="100" aria-label="次の源の購入進捗"></progress><strong data-next-reason></strong><small data-next-note></small><small data-next-manual>手動購入で進捗が戻ることがあります</small></section>');
   }
   if(kind==="engraving"&&c.engravingUnlocked){
    root.insertAdjacentHTML("afterbegin",engravingTree(c,cards));
@@ -117,7 +138,7 @@ export function patchCompactCards(root,s,kind,blocked=false,_force=false,decoded
   }
   root.dataset.compactSignature=signature;root.scrollTop=top;
  }
- if(kind==="source")patchNextSourceProgress(root,c,cards,s.settings.notation);
+ if(kind==="source")patchNextSourceProgress(root,c,cards,s.settings.notation,blocked);
  const byKey=new Map([...root.querySelectorAll("[data-compact-card]")].map(n=>[n.dataset.compactCard,n]));
  const set=(el,selector,value)=>{const n=el.querySelector(selector);if(n.textContent!==value)n.textContent=value;if(n.title!==value)n.title=value;};
  let ready=0;
