@@ -372,7 +372,7 @@ for(const start of [0,22,24,140,595,599,600,601]){
 }
 for(const order of ["grade","cheap"]){
  const c=C.fresh();C.earn(c,6);C.buy(c,"source:0","1");c.orbs=C.Z;
- for(let t=0;t<1800&&c.front<2;t++){
+ for(let t=0;t<10800&&c.front<2;t++){
   const previous=c.front;C.tick(c,1);C.buyAll(c,"source",order);
   if(previous!==c.front)assert.equal(c.sources[previous].level,C.sourceRevealLevel);
  }

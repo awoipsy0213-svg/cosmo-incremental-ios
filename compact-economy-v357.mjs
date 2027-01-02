@@ -72,7 +72,7 @@ function engraveMultiplier(s,k,l=el(s,k)){
  return 1+rate*eff(l)+(old-rate)*eff(Math.min(l,s.pacing.engraving[eid[k]]));
 }
 function sourceOutput(s,k,l){if(!l)return Z;const beta=.00045/(1+.12*Math.sqrt(eff(el(s,"transcend"))));const W=(18+12*Math.exp(-(l-1)/80))*(1+.12*Math.log2(1+Math.floor(k/30)))*Math.exp(beta*(l-1))*sourcePenalty(l)/sourcePenalty(legacySource(s,k));const regular=logScale+(k===0?earlyProductionLog(l):0)+add(prefix[l]-lg(W),k>0?-lg(12):Z)-phase[l]*lg(2);
- const burst=priceUnits[priceIndex(k)][Math.min(15,l)]-lg(k===0?10:20)+Math.max(0,l-15)*lg(1.009);
+ const burst=priceUnits[priceIndex(k)][Math.min(15,l)]-lg(k===0?10:140)+Math.max(0,l-15)*lg(1.009);
  return base(k)+add(regular+lg(2),l>1?burst:Z)+lg(factor(s)*engraveMultiplier(s,"source"))}
 function production(s){
  let total=Z;
